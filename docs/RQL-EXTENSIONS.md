@@ -6,7 +6,6 @@
 - **[Design Document](DESIGN.md)** - Sección 4: Arquitectura del lenguaje RQL
 - **[FDL2 Specification](FDL2-SPEC.md)** - Sintaxis de templates usada en formularios
 - **[API Reference](API-REFERENCE.md)** - API del parser RQL
-- **[Roadmap](ROADMAP.md)** - Milestone 3: Features avanzadas de RQL
 
 ## Introducción
 

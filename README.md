@@ -4,10 +4,8 @@
 
 ## 📚 Documentación
 
-- **[Project Status](docs/PROJECT_STATUS.md)** - Estado actual del proyecto y progreso de milestones
 - **[Getting Started](docs/GETTING_STARTED.md)** - Guía de inicio rápido y tutorial
 - **[Design Document](docs/DESIGN.md)** - Arquitectura técnica completa
-- **[Roadmap](docs/ROADMAP.md)** - Timeline de desarrollo y milestones
 - **[RQL Extensions](docs/RQL-EXTENSIONS.md)** - Referencia del lenguaje SQL extendido
 - **[NQL Specification](docs/NQL-SPEC.md)** - 🆕 Noctra Query Language (multi-fuente)
 - **[FDL2 Specification](docs/FDL2-SPEC.md)** - Especificación de formularios
@@ -102,10 +100,6 @@ Nombre:     [                          ]
 Departamento: [SALES▼]
 [Consultar] [Cancelar]
 ```
-
-## 📋 Estado del Proyecto
-
-Ver [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md).
 
 ## 🔧 Development
 

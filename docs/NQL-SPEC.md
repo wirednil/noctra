@@ -1030,7 +1030,6 @@ impl NqlParser {
 
 - [RQL Extensions](./RQL-EXTENSIONS.md) - Extensiones SQL base
 - [Design Document](./DESIGN.md) - Arquitectura general
-- [Project Status](./PROJECT_STATUS.md) - Estado actual y roadmap
 
 ---
 

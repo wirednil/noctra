@@ -4,7 +4,6 @@
 
 - **[README](../README.md)** - Visión general del proyecto
 - **[Design Document](DESIGN.md)** - Arquitectura técnica detallada
-- **[Roadmap](ROADMAP.md)** - Milestones y timeline de desarrollo
 - **[RQL Extensions](RQL-EXTENSIONS.md)** - Referencia completa del lenguaje
 - **[NQL Specification](NQL-SPEC.md)** - 🆕 Noctra Query Language (multi-fuente)
 - **[FDL2 Specification](FDL2-SPEC.md)** - Lenguaje de definición de formularios

@@ -1925,7 +1925,6 @@ WHERE o.order_date >= '2024-01-01';
 
 **📚 Documentation:**
 - Complete NQL specification: [docs/NQL-SPEC.md](NQL-SPEC.md)
-- Project status with M4 details: [docs/PROJECT_STATUS.md](PROJECT_STATUS.md)
 
 ---
 
