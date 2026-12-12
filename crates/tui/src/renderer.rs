@@ -335,19 +335,17 @@ impl TuiRenderer {
                         }
                     }
 
-                    "prev_component" => {
-                        if !self.components.is_empty() {
-                            let prev_index = if let Some(current) = self.focused_component {
-                                if current == 0 {
-                                    self.components.len() - 1
-                                } else {
-                                    current - 1
-                                }
+                    "prev_component" if !self.components.is_empty() => {
+                        let prev_index = if let Some(current) = self.focused_component {
+                            if current == 0 {
+                                self.components.len() - 1
                             } else {
-                                0
-                            };
-                            self.set_focused_component(prev_index);
-                        }
+                                current - 1
+                            }
+                        } else {
+                            0
+                        };
+                        self.set_focused_component(prev_index);
                     }
 
                     _ => {
