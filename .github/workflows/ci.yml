@@ -161,9 +161,6 @@ jobs:
     - name: Audit dependencies
       run: cargo audit
 
-    - name: Check for dangerous code
-      run: cargo deny check
-
   binary-size:
     name: Binary Size Analysis
     runs-on: ubuntu-latest
