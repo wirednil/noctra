@@ -280,3 +280,40 @@ fn cli_examples_parse() {
     );
     assert!(errors.is_empty(), "\n{}\n", errors.join("\n"));
 }
+
+/// El repositorio es github.com/wirednil/noctra; los links al org viejo
+/// (`github.com/noctra/noctra`) daban 404.
+const REPO_URL: &str = "github.com/wirednil/noctra";
+
+#[test]
+fn repo_urls_point_to_the_real_repo() {
+    let mut errors = Vec::new();
+    for doc in living_docs() {
+        let text = fs::read_to_string(&doc).unwrap();
+        for (i, line) in text.lines().enumerate() {
+            let mut rest = line;
+            while let Some(pos) = rest.find("github.com/") {
+                let url = &rest[pos..];
+                let end = url
+                    .find(|c: char| c.is_whitespace() || matches!(c, ')' | '>' | '`' | '"'))
+                    .unwrap_or(url.len());
+                let url = &url[..end];
+                let repo: Vec<&str> = url.splitn(4, '/').take(3).collect();
+                if repo.len() == 3 && repo[2].trim_end_matches(".git") == "noctra" {
+                    let base = format!("{}/{}/noctra", repo[0], repo[1]);
+                    if base != REPO_URL {
+                        errors.push(format!(
+                            "{}:{}: `{}` → el repo es {}",
+                            rel(&doc),
+                            i + 1,
+                            url,
+                            REPO_URL
+                        ));
+                    }
+                }
+                rest = &rest[pos + end..];
+            }
+        }
+    }
+    assert!(errors.is_empty(), "\n{}\n", errors.join("\n"));
+}
