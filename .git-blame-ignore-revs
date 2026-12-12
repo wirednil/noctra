@@ -1,0 +1,5 @@
+# Commits de solo formato o finales de línea: git config blame.ignoreRevsFile .git-blame-ignore-revs
+# chore: normalize line endings to LF with .gitattributes
+acda544b6e727d2bd551c8631ecb8c18a7a69b92
+# style: apply cargo fmt to the workspace
+92347e4dcc1409d43a9f44b9260dc13581d7adbd
