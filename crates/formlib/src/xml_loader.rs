@@ -40,7 +40,7 @@
 
 use quick_xml::events::attributes::Attributes;
 use quick_xml::events::Event;
-use quick_xml::Reader;
+use quick_xml::{Reader, XmlVersion};
 use std::collections::HashMap;
 
 use crate::forms::{
@@ -55,8 +55,10 @@ use crate::loader::{LoadError, LoadResult};
 
 /// Carga un formulario desde una cadena XML en formato Nilix
 pub fn load_from_xml(content: &str, source: &str) -> LoadResult<Form> {
+    // Sin trim por evento: desde quick-xml 0.38 el texto llega partido en cada `&ref;`
+    // y recortar cada pedazo se comería los espacios junto a las entidades.
+    // read_text recorta el valor completo.
     let mut reader = Reader::from_str(content);
-    reader.config_mut().trim_text(true);
 
     let mut form = Form::default();
     let mut buf = Vec::new();
@@ -107,7 +109,7 @@ fn parse_form_attrs(attrs: Attributes<'_>, form: &mut Form, source: &str) -> Loa
     for attr in attrs.flatten() {
         let key = attr.key.as_ref().to_vec();
         let val = attr
-            .unescape_value()
+            .normalized_value(XmlVersion::Implicit1_0)
             .map_err(|e| xml_err(source, &e.to_string()))?
             .to_string();
         match key.as_slice() {
@@ -189,7 +191,7 @@ fn parse_messages(reader: &mut Reader<&[u8]>, source: &str) -> LoadResult<HashMa
                 for attr in e.attributes().flatten() {
                     if attr.key.as_ref() == b"id" {
                         id = attr
-                            .unescape_value()
+                            .normalized_value(XmlVersion::Implicit1_0)
                             .map_err(|e| xml_err(source, &e.to_string()))?
                             .to_string();
                     }
@@ -260,7 +262,7 @@ fn parse_container(
     for attr in attrs.flatten() {
         let key = attr.key.as_ref().to_vec();
         let val = attr
-            .unescape_value()
+            .normalized_value(XmlVersion::Implicit1_0)
             .map_err(|e| xml_err(source, &e.to_string()))?
             .to_string();
         match key.as_slice() {
@@ -346,7 +348,7 @@ fn parse_field_attrs_core(attrs: Attributes<'_>, source: &str) -> LoadResult<(St
     for attr in attrs.flatten() {
         let key = attr.key.as_ref().to_vec();
         let val = attr
-            .unescape_value()
+            .normalized_value(XmlVersion::Implicit1_0)
             .map_err(|e| xml_err(source, &e.to_string()))?
             .to_string();
         match key.as_slice() {
@@ -393,37 +395,26 @@ fn parse_validation(
     let mut required = false;
     let mut v = FieldValidations::default();
     let mut buf = Vec::new();
-    let mut current_tag: Option<Vec<u8>> = None;
 
     loop {
         buf.clear();
         match reader.read_event_into(&mut buf) {
             Ok(Event::Start(ref e)) => {
-                current_tag = Some(e.name().as_ref().to_vec());
-            }
-            Ok(Event::Text(ref e)) => {
-                let text = e.unescape().map_err(|e| xml_err(source, &e.to_string()))?;
-                let text = text.trim().to_string();
-                if let Some(ref tag) = current_tag {
-                    match tag.as_slice() {
-                        b"required" => required = text == "true",
-                        b"min" => v.min = Some(text),
-                        b"max" => v.max = Some(text),
-                        b"min_length" | b"minLength" => v.min_length = text.parse().ok(),
-                        b"max_length" | b"maxLength" => v.max_length = text.parse().ok(),
-                        b"pattern" => v.pattern = Some(text),
-                        b"check" => v.check = Some(text),
-                        b"message" => v.check_message = Some(text),
-                        _ => {}
-                    }
+                let tag = e.name().as_ref().to_vec();
+                let text = read_text(reader, source)?;
+                match tag.as_slice() {
+                    b"required" => required = text == "true",
+                    b"min" => v.min = Some(text),
+                    b"max" => v.max = Some(text),
+                    b"min_length" | b"minLength" => v.min_length = text.parse().ok(),
+                    b"max_length" | b"maxLength" => v.max_length = text.parse().ok(),
+                    b"pattern" => v.pattern = Some(text),
+                    b"check" => v.check = Some(text),
+                    b"message" => v.check_message = Some(text),
+                    _ => {}
                 }
             }
-            Ok(Event::End(ref e)) => {
-                if e.name().as_ref() == b"validation" {
-                    break;
-                }
-                current_tag = None;
-            }
+            Ok(Event::End(ref e)) if e.name().as_ref() == b"validation" => break,
             Ok(Event::Eof) => break,
             Err(e) => return Err(xml_err(source, &e.to_string())),
             _ => {}
@@ -448,7 +439,7 @@ fn parse_options(reader: &mut Reader<&[u8]>, source: &str) -> LoadResult<Vec<Sel
                 for attr in e.attributes().flatten() {
                     if attr.key.as_ref() == b"value" {
                         value = attr
-                            .unescape_value()
+                            .normalized_value(XmlVersion::Implicit1_0)
                             .map_err(|e| xml_err(source, &e.to_string()))?
                             .to_string();
                     }
@@ -481,7 +472,7 @@ fn parse_in_table(
     for attr in attrs.flatten() {
         let k = attr.key.as_ref().to_vec();
         let v = attr
-            .unescape_value()
+            .normalized_value(XmlVersion::Implicit1_0)
             .map_err(|e| xml_err(source, &e.to_string()))?
             .to_string();
         match k.as_slice() {
@@ -504,7 +495,7 @@ fn parse_in_table(
                 for attr in e.attributes().flatten() {
                     let k = attr.key.as_ref().to_vec();
                     let v = attr
-                        .unescape_value()
+                        .normalized_value(XmlVersion::Implicit1_0)
                         .map_err(|e| xml_err(source, &e.to_string()))?
                         .to_string();
                     match k.as_slice() {
@@ -535,25 +526,37 @@ fn parse_in_table(
 // Helpers
 // ---------------------------------------------------------------------------
 
-/// Lee el contenido de texto de un elemento hasta su </tag>
+/// Lee el contenido de texto de un elemento hasta su </tag>, desescapado y recortado.
+///
+/// quick-xml emite `a &amp; b` como Text("a "), GeneralRef("amp"), Text(" b"):
+/// se rearma el texto crudo y se desescapa entero, con la misma semántica que
+/// `BytesText::unescape` (predefinidas y numéricas; una entidad desconocida es error).
 fn read_text(reader: &mut Reader<&[u8]>, source: &str) -> LoadResult<String> {
-    let mut text = String::new();
+    let mut raw = String::new();
     let mut buf = Vec::new();
     loop {
         buf.clear();
         match reader.read_event_into(&mut buf) {
             Ok(Event::Text(ref e)) => {
-                text = e
-                    .unescape()
-                    .map_err(|e| xml_err(source, &e.to_string()))?
-                    .to_string();
+                raw.push_str(&e.decode().map_err(|e| xml_err(source, &e.to_string()))?);
+            }
+            Ok(Event::GeneralRef(ref e)) => {
+                raw.push('&');
+                raw.push_str(&e.decode().map_err(|e| xml_err(source, &e.to_string()))?);
+                raw.push(';');
             }
             Ok(Event::End(_)) | Ok(Event::Eof) => break,
             Err(e) => return Err(xml_err(source, &e.to_string())),
             _ => {}
         }
     }
-    Ok(text)
+    let text = quick_xml::escape::unescape(&raw).map_err(|e| xml_err(source, &e.to_string()))?;
+    Ok(text.trim_matches(is_xml_whitespace).to_string())
+}
+
+/// Espacio en blanco según XML (lo que recortaba `trim_text`), no el de Unicode.
+fn is_xml_whitespace(c: char) -> bool {
+    matches!(c, ' ' | '\t' | '\r' | '\n')
 }
 
 /// Salta un elemento completo con todos sus hijos hasta el </tag> correspondiente
@@ -695,5 +698,51 @@ mod tests {
     fn test_parse_error_no_form_tag() {
         let result = load_from_xml("<root><field/></root>", "bad.xml");
         assert!(result.is_err());
+    }
+
+    const ENTITIES_XML: &str = r#"<form title="t">
+    <form-attributes>
+        <confirm>a &amp; b</confirm>
+        <messages>
+            <message id="M">x &lt; y &gt; z &#65;</message>
+        </messages>
+    </form-attributes>
+    <layout>
+        <field id="op" label="Op" type="select">
+            <validation><pattern>^&lt;\d+&gt;$</pattern><message>usá &amp; no &quot;y&quot;</message></validation>
+            <options><option value="lt">menor &lt; mayor</option></options>
+        </field>
+    </layout>
+</form>"#;
+
+    #[test]
+    fn test_text_entities_are_unescaped() {
+        let form = load_from_xml(ENTITIES_XML, "entities.xml").unwrap();
+        assert_eq!(form.confirm.as_deref(), Some("a & b"));
+        assert_eq!(form.messages.unwrap()["M"], "x < y > z A");
+
+        let field = &form.fields["op"];
+        let v = field.validations.as_ref().unwrap();
+        assert_eq!(v.pattern.as_deref(), Some(r"^<\d+>$"));
+        assert_eq!(v.check_message.as_deref(), Some(r#"usá & no "y""#));
+        match &field.field_type {
+            FieldType::Select { options } => assert_eq!(options[0].label, "menor < mayor"),
+            other => panic!("se esperaba select, llegó {other:?}"),
+        }
+    }
+
+    #[test]
+    fn test_text_values_are_trimmed() {
+        let xml = "<form>\n  <form-attributes>\n    <confirm>\n      borrar &amp; salir\n    </confirm>\n  </form-attributes>\n</form>";
+        let form = load_from_xml(xml, "trim.xml").unwrap();
+        assert_eq!(form.confirm.as_deref(), Some("borrar & salir"));
+    }
+
+    #[test]
+    fn test_unknown_text_entity_is_an_error() {
+        let xml =
+            r#"<form><form-attributes><confirm>a &nope; b</confirm></form-attributes></form>"#;
+        let err = load_from_xml(xml, "unknown.xml").unwrap_err();
+        assert!(err.to_string().contains("nope"), "{err}");
     }
 }
