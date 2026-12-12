@@ -417,7 +417,7 @@ impl From<TomlField> for FormField {
                     .options
                     .unwrap_or_default()
                     .into_iter()
-                    .map(SelectOption::from_str)
+                    .map(SelectOption::from)
                     .collect(),
             },
             other => parse_field_type(other),
@@ -522,7 +522,7 @@ impl From<JsonField> for FormField {
                     .options
                     .unwrap_or_default()
                     .into_iter()
-                    .map(SelectOption::from_str)
+                    .map(SelectOption::from)
                     .collect(),
             },
             other => parse_field_type(other),

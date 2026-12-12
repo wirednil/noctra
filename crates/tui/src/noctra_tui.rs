@@ -386,9 +386,13 @@ impl<'a> NoctraTui<'a> {
             let mut current_width = 0u16;
             let start_col = scroll_offset_x.min(results.columns.len().saturating_sub(1));
 
-            for i in start_col..results.columns.len() {
+            for (offset, width) in col_widths[start_col..results.columns.len()]
+                .iter()
+                .enumerate()
+            {
+                let i = start_col + offset;
                 // +3 para: contenido + separador '│' + padding (2 espacios)
-                let col_width = (col_widths[i] + 3).max(5) as u16;
+                let col_width = (width + 3).max(5) as u16;
                 if current_width + col_width <= available_width {
                     visible_columns.push(i);
                     visible_widths.push(col_width);
@@ -999,8 +1003,8 @@ impl<'a> NoctraTui<'a> {
             let mut current_width = 0;
 
             // Contar cuántas columnas caben desde este offset
-            for i in offset..results.columns.len() {
-                let col_width = (col_widths[i] + 3).max(5) as u16; // +3 para " │ "
+            for width in &col_widths[offset..results.columns.len()] {
+                let col_width = (width + 3).max(5) as u16; // +3 para " │ "
                 if current_width + col_width <= available_width {
                     visible_count += 1;
                     current_width += col_width;
@@ -1579,31 +1583,29 @@ impl<'a> NoctraTui<'a> {
                             self.result_scroll_offset_y = 0;
                             self.mode = UiMode::Result;
 
-                            return Ok(());
+                            Ok(())
                         } else {
-                            return Err(Box::new(NoctraError::Internal(format!(
+                            Err(Box::new(NoctraError::Internal(format!(
                                 "Tabla '{}' no encontrada en '{}'",
                                 table, source_name
-                            ))));
+                            ))))
                         }
                     }
-                    Err(e) => {
-                        return Err(Box::new(NoctraError::Internal(format!(
-                            "Error obteniendo schema: {}",
-                            e
-                        ))));
-                    }
+                    Err(e) => Err(Box::new(NoctraError::Internal(format!(
+                        "Error obteniendo schema: {}",
+                        e
+                    )))),
                 }
             } else {
-                return Err(Box::new(NoctraError::Internal(format!(
+                Err(Box::new(NoctraError::Internal(format!(
                     "Fuente '{}' no encontrada",
                     source_name
-                ))));
+                ))))
             }
         } else {
-            return Err(Box::new(NoctraError::Internal(
+            Err(Box::new(NoctraError::Internal(
                 "DESCRIBE requiere especificar la fuente: DESCRIBE source.table".to_string(),
-            )));
+            )))
         }
     }
 

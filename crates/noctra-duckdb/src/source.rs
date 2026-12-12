@@ -344,7 +344,7 @@ impl DataSource for DuckDBSource {
             }
 
             // Convert first row
-            rows.push(self.duckdb_row_to_noctra_row(&row, &columns).map_err(|e| {
+            rows.push(self.duckdb_row_to_noctra_row(row, &columns).map_err(|e| {
                 noctra_core::error::NoctraError::Internal(format!("Row conversion error: {}", e))
             })?);
 
@@ -352,7 +352,7 @@ impl DataSource for DuckDBSource {
             while let Some(row) = rows_result.next().map_err(|e| {
                 noctra_core::error::NoctraError::Internal(format!("DuckDB row error: {}", e))
             })? {
-                rows.push(self.duckdb_row_to_noctra_row(&row, &columns).map_err(|e| {
+                rows.push(self.duckdb_row_to_noctra_row(row, &columns).map_err(|e| {
                     noctra_core::error::NoctraError::Internal(format!(
                         "Row conversion error: {}",
                         e
@@ -373,7 +373,7 @@ impl DataSource for DuckDBSource {
         let mut tables = Vec::new();
 
         // Return schema for registered files only
-        for (alias, _file_path) in &self.registered_files {
+        for alias in self.registered_files.keys() {
             if let Ok(columns) = self.get_table_schema(alias) {
                 tables.push(TableInfo {
                     name: alias.clone(),
@@ -493,7 +493,7 @@ mod tests {
         let users_table = users_table.unwrap();
         assert_eq!(users_table.name, "users");
         // DuckDB may infer different column counts, just check it's > 0
-        assert!(users_table.columns.len() > 0);
+        assert!(!users_table.columns.is_empty());
     }
 
     #[test]

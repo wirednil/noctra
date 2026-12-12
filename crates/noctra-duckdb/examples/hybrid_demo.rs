@@ -12,7 +12,6 @@
 //! DUCKDB_LIB_DIR=/opt/duckdb LD_LIBRARY_PATH=/opt/duckdb cargo run --example hybrid_demo
 //! ```
 
-use noctra_core::datasource::DataSource;
 use noctra_core::types::Parameters;
 use noctra_duckdb::{DuckDBConfig, DuckDBSource, QueryEngine, RqlParser, Statement};
 use rusqlite::Connection as SqliteConnection;

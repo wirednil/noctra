@@ -27,14 +27,21 @@ impl SelectOption {
             label: label.into(),
         }
     }
+}
 
-    /// Convierte un string simple en opción donde value == label
-    pub fn from_str(s: impl Into<String>) -> Self {
-        let s = s.into();
+/// Un string simple es una opción donde value == label
+impl From<String> for SelectOption {
+    fn from(s: String) -> Self {
         Self {
             value: s.clone(),
             label: s,
         }
+    }
+}
+
+impl From<&str> for SelectOption {
+    fn from(s: &str) -> Self {
+        Self::from(s.to_string())
     }
 }
 
@@ -329,7 +336,7 @@ pub struct PaginationConfig {
 // ---------------------------------------------------------------------------
 
 /// Formulario completo — soporta FDL2 (TOML/JSON) y Nilix XML
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct Form {
     /// Título visible del formulario
     pub title: String,
@@ -375,28 +382,6 @@ pub struct Form {
 
     /// Configuración de paginación (FDL2)
     pub pagination: Option<PaginationConfig>,
-}
-
-impl Default for Form {
-    fn default() -> Self {
-        Self {
-            title: String::new(),
-            id: None,
-            schema: None,
-            table: None,
-            handler: None,
-            endpoint: None,
-            description: None,
-            fields: HashMap::new(),
-            actions: HashMap::new(),
-            messages: None,
-            confirm: None,
-            display_status: false,
-            layout_nodes: Vec::new(),
-            ui_config: None,
-            pagination: None,
-        }
-    }
 }
 
 // ---------------------------------------------------------------------------

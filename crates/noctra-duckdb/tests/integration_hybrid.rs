@@ -7,7 +7,6 @@
 //! - File registration and querying
 //! - AttachmentRegistry persistence
 
-use noctra_core::datasource::DataSource;
 use noctra_core::types::Parameters;
 use noctra_duckdb::{DuckDBSource, QueryEngine, RqlParser, SourceType, Statement};
 use rusqlite::Connection as SqliteConnection;
@@ -417,7 +416,7 @@ fn test_complex_cross_source_query() {
     let result = engine.query(sql, &Parameters::new()).unwrap();
 
     // Should return products over $50 with their order summaries
-    assert!(result.rows.len() > 0);
+    assert!(!result.rows.is_empty());
 
     // Verify all columns are present
     let column_names: Vec<&str> = result.columns.iter().map(|c| c.name.as_str()).collect();

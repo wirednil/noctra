@@ -45,7 +45,7 @@ use std::collections::HashMap;
 
 use crate::forms::{
     ActionType, ContainerType, FieldCopy, FieldType, FieldValidations, Form, FormAction, FormField,
-    InTableConfig, LayoutContainer, LayoutNode, ParamType, SelectOption,
+    InTableConfig, LayoutContainer, LayoutNode, SelectOption,
 };
 use crate::loader::{LoadError, LoadResult};
 

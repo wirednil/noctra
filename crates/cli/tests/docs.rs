@@ -17,7 +17,7 @@ fn living_docs() -> Vec<PathBuf> {
     let mut in_docs: Vec<PathBuf> = fs::read_dir(root.join("docs"))
         .unwrap()
         .map(|e| e.unwrap().path())
-        .filter(|p| p.extension().map_or(false, |e| e == "md"))
+        .filter(|p| p.extension().is_some_and(|e| e == "md"))
         .collect();
     in_docs.sort();
     docs.extend(in_docs);
@@ -117,7 +117,7 @@ fn internal_links_resolve() {
                 continue;
             }
             if let Some(anchor) = anchor {
-                if resolved.extension().map_or(false, |e| e == "md") {
+                if resolved.extension().is_some_and(|e| e == "md") {
                     let target_text = fs::read_to_string(&resolved).unwrap();
                     if !anchors(&target_text).contains(anchor) {
                         errors.push(format!(

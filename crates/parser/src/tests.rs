@@ -1,7 +1,6 @@
 mod parser_tests {
-    use super::*;
     use crate::parser::RqlParser;
-    use crate::rql_ast::{ParameterType, RqlAst, RqlParameter, RqlStatement};
+    use crate::rql_ast::{ParameterType, RqlAst, RqlStatement};
 
     #[tokio::test]
     async fn test_parse_simple_select() {
@@ -235,7 +234,7 @@ mod parser_tests {
         assert!(ast.statements.is_empty());
         assert!(ast.parameters.is_empty());
         assert!(ast.session_variables.is_empty());
-        assert!(ast.metadata.parsing_time_us >= 0);
+        assert_eq!(ast.metadata.parsing_time_us, 0);
     }
 }
 
@@ -358,7 +357,6 @@ mod error_tests {
 }
 
 mod nql_parser_tests {
-    use super::*;
     use crate::parser::RqlParser;
     use crate::rql_ast::{ExportFormat, MapExpression, RqlStatement};
 

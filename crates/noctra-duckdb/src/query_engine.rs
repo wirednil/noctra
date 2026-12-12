@@ -39,12 +39,13 @@ use noctra_core::types::{Parameters, ResultSet};
 ///
 /// Determines how queries are routed to backends in multi-backend scenarios.
 /// Currently only Auto is used, but this is designed for future extensibility.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum RoutingStrategy {
     /// Automatic detection based on query context
     ///
     /// The engine analyzes registered sources and query structure to determine
     /// the optimal backend. Currently always routes to DuckDB.
+    #[default]
     Auto,
 
     /// Force all queries to file-native backend (DuckDB)
@@ -54,12 +55,6 @@ pub enum RoutingStrategy {
 
     /// Future: Force all queries to database backend (SQLite, PostgreSQL, etc.)
     ForceDatabase,
-}
-
-impl Default for RoutingStrategy {
-    fn default() -> Self {
-        RoutingStrategy::Auto
-    }
 }
 
 /// Query Engine with intelligent backend routing
