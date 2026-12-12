@@ -18,24 +18,7 @@ Bienvenido a **Noctra**, el entorno SQL interactivo moderno implementado en Rust
 
 ### Prerrequisitos
 
-- **Rust**: Versión 1.88 o superior
-- **Terminal**: Compatible con ncurses (Linux, macOS, Windows con WSL)
-- **SQLite**: Para el backend por defecto
-- **Git**: Para clonar el repository
-
-### Verificar Prerrequisitos
-
-```bash
-# Verificar Rust
-rustc --version
-# Debe mostrar: rustc 1.88.0 o superior
-
-# Verificar Cargo
-cargo --version
-
-# Verificar SQLite (opcional)
-sqlite3 --version
-```
+`./init.sh` verifica el toolchain (cargo, rustc, rustfmt, clippy, cc) y libduckdb, y dice qué instalar si falta algo. La versión mínima de Rust es el `rust-version` de [`Cargo.toml`](../Cargo.toml).
 
 ### Instalación desde Código Fuente
 

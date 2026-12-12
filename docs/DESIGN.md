@@ -89,31 +89,7 @@
 
 ### 2.2 Workspace Structure
 
-```
-noctra/
-├── Cargo.toml              # Workspace root
-├── README.md
-├── docs/
-│   ├── DESIGN.md          # This document
-│   ├── GETTING_STARTED.md
-│   ├── FDL2-SPEC.md
-│   └── RQL-EXTENSIONS.md
-├── crates/
-│   ├── noctra-core/       # Runtime engine
-│   ├── noctra-parser/     # RQL parser
-│   ├── noctra-cli/        # CLI/REPL
-│   ├── noctra-tui/        # Terminal UI
-│   ├── noctra-srv/        # Daemon server
-│   ├── noctra-formlib/    # Forms library
-│   └── noctra-ffi/        # C bindings
-├── examples/
-│   ├── forms/
-│   ├── scripts/
-│   └── sample.db
-└── tests/
-    ├── integration/
-    └── fixtures/
-```
+Los crates son los `members` de [`Cargo.toml`](../Cargo.toml).
 
 ### 2.3 Data Flow
 
@@ -1428,20 +1404,6 @@ cd noctra
 ./init.sh
 cargo build --release
 cargo install --path crates/cli
-```
-
-**Pre-built Binaries:**
-```bash
-# Linux
-curl -LO https://github.com/noctra/noctra/releases/latest/download/noctra-linux-x64.tar.gz
-tar xzf noctra-linux-x64.tar.gz
-sudo mv noctra /usr/local/bin/
-
-# macOS
-brew install noctra
-
-# Windows
-choco install noctra
 ```
 
 ### 10.2 Configuration

@@ -1,9 +1,5 @@
 # Noctra API Reference
 
-> **Version:** 1.1
-> **Last Updated:** 2025-11-09
-> **Status:** In Development (Milestone 4 - NQL Implementation)
-
 ## 📚 Related Documentation
 
 - **[Getting Started](GETTING_STARTED.md)** - Practical usage examples
@@ -333,4 +329,3 @@ For NQL usage examples and complete specification, see [NQL-SPEC.md](NQL-SPEC.md
 
 ---
 
-**Current Progress:** M0-M3 Complete (100%) | M4 In Progress (25%) - NQL Foundation Implemented
