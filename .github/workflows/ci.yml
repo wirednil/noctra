@@ -107,13 +107,6 @@ jobs:
       
     - name: Generate documentation
       run: cargo doc --workspace --no-deps
-      
-    - name: Deploy documentation (main branch only)
-      if: github.ref == 'refs/heads/main'
-      uses: peaceiris/actions-gh-pages@v3
-      with:
-        github_token: ${{ secrets.GITHUB_TOKEN }}
-        publish_dir: ./target/doc
 
   coverage:
     name: Code Coverage
