@@ -28,6 +28,14 @@ jobs:
       with:
         toolchain: ${{ matrix.rust }}
         components: rustfmt, clippy
+
+    - name: Install libduckdb
+      shell: bash
+      run: scripts/install-duckdb.sh "$RUNNER_TEMP/duckdb"
+
+    - name: Preflight (./init.sh)
+      shell: bash
+      run: ./init.sh
         
     - name: Cache cargo registry
       uses: actions/cache@v3
@@ -81,6 +89,15 @@ jobs:
       uses: dtolnay/rust-toolchain@master
       with:
         toolchain: stable
+        components: rustfmt, clippy
+
+    - name: Install libduckdb
+      shell: bash
+      run: scripts/install-duckdb.sh "$RUNNER_TEMP/duckdb"
+
+    - name: Preflight (./init.sh)
+      shell: bash
+      run: ./init.sh
 
     - name: Install system dependencies
       run: sudo apt-get install -y libncurses5-dev libncursesw5-dev
@@ -105,6 +122,15 @@ jobs:
       uses: dtolnay/rust-toolchain@master
       with:
         toolchain: stable
+        components: rustfmt, clippy
+
+    - name: Install libduckdb
+      shell: bash
+      run: scripts/install-duckdb.sh "$RUNNER_TEMP/duckdb"
+
+    - name: Preflight (./init.sh)
+      shell: bash
+      run: ./init.sh
 
     - name: Install tarpaulin
       run: |
@@ -152,6 +178,15 @@ jobs:
       uses: dtolnay/rust-toolchain@master
       with:
         toolchain: stable
+        components: rustfmt, clippy
+
+    - name: Install libduckdb
+      shell: bash
+      run: scripts/install-duckdb.sh "$RUNNER_TEMP/duckdb"
+
+    - name: Preflight (./init.sh)
+      shell: bash
+      run: ./init.sh
 
     - name: Install system dependencies
       run: sudo apt-get update && sudo apt-get install -y libncurses5-dev libncursesw5-dev

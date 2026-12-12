@@ -48,7 +48,6 @@ tracing-subscriber = "0.3"
 # Database dependencies
 rusqlite = { version = "0.32", features = ["bundled"] }
 sqlparser = "0.40"
-duckdb = { version = "1.1", features = ["bundled", "parquet", "json"] }
 
 # DuckDB backend
 noctra-duckdb = { path = "crates/noctra-duckdb" }

@@ -125,17 +125,16 @@ impl DuckDBSource {
         conn.execute("INSTALL sqlite", []).ok(); // Ignore error if already installed
         conn.execute("LOAD sqlite", [])?;
 
-        let sql = format!("ATTACH '{}' AS {} (TYPE SQLITE)", db_path, alias);
-        log::debug!("Attaching SQLite DB: {}", sql);
-        conn.execute(&sql, [])?;
-
-        // Register in attachment registry for persistence
-        self.attachments.register(AttachmentConfig {
+        let config = AttachmentConfig {
             db_type: "sqlite".to_string(),
             path: db_path.to_string(),
             alias: alias.to_string(),
             read_only: false,
-        });
+        };
+        attach_and_open(&conn, &config)?;
+
+        // Register in attachment registry for persistence
+        self.attachments.register(config);
 
         Ok(())
     }
@@ -155,9 +154,8 @@ impl DuckDBSource {
             conn.execute("LOAD sqlite", [])?;
         }
 
-        for sql in self.attachments.to_sql_commands() {
-            log::debug!("Restoring attachment: {}", sql);
-            conn.execute(&sql, [])?;
+        for config in self.attachments.list() {
+            attach_and_open(&conn, config)?;
         }
 
         Ok(())
@@ -353,6 +351,29 @@ impl DataSource for DuckDBSource {
     }
 }
 
+/// DuckDB 2.x abre la base adjunta recién en el primer acceso: un path inválido
+/// pasaría el ATTACH y rompería después cualquier consulta al catálogo
+/// (`SHOW ALL TABLES`). Forzamos la apertura y deshacemos el ATTACH si falla.
+/// Además, abrir un path SQLite inexistente lo crea vacío: lo rechazamos antes.
+fn attach_and_open(conn: &Connection, config: &AttachmentConfig) -> Result<()> {
+    if config.db_type == "sqlite" && !Path::new(&config.path).exists() {
+        return Err(DuckDBError::FileNotFound(config.path.clone()));
+    }
+    let sql = config.to_sql();
+    log::debug!("Attaching: {}", sql);
+    conn.execute(&sql, [])?;
+    let opened = conn.query_row(
+        "SELECT count(*) FROM duckdb_tables() WHERE database_name = ?",
+        [&config.alias],
+        |row| row.get::<_, i64>(0),
+    );
+    if let Err(e) = opened {
+        conn.execute(&format!("DETACH {}", config.alias), []).ok();
+        return Err(e.into());
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -448,6 +469,20 @@ mod tests {
         // Test attaching a non-existent SQLite DB (should fail gracefully)
         let result = source.attach_sqlite("nonexistent.db", "test");
         assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_attach_invalid_sqlite_keeps_session_usable() {
+        let mut not_sqlite = tempfile::Builder::new().suffix(".db").tempfile().unwrap();
+        writeln!(not_sqlite, "esto no es una base SQLite").unwrap();
+        not_sqlite.flush().unwrap();
+
+        let mut source = DuckDBSource::new_in_memory().unwrap();
+        let result = source.attach_sqlite(not_sqlite.path().to_str().unwrap(), "broken");
+
+        assert!(result.is_err());
+        assert!(source.attachments().is_empty());
+        assert!(source.query("SHOW ALL TABLES", &Parameters::new()).is_ok());
     }
 
     #[test]
@@ -548,4 +583,4 @@ mod tests {
         // Note: Actual restore_attachments() execution would require
         // SQLite extension download from internet, so we only test the SQL generation
     }
-}
+}
