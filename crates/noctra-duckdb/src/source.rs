@@ -648,8 +648,21 @@ mod tests {
         assert!(commands[0].contains("ATTACH '/path/to/catalog.db'"));
         assert!(commands[0].contains("AS catalog"));
         assert!(commands[0].contains("TYPE sqlite"));
+    }
 
-        // Note: Actual restore_attachments() execution would require
-        // SQLite extension download from internet, so we only test the SQL generation
+    #[test]
+    fn test_restore_missing_attachment_fails_and_keeps_session_usable() {
+        use crate::attachment::AttachmentConfig;
+
+        let mut source = DuckDBSource::new_in_memory().unwrap();
+        source.attachments.register(AttachmentConfig {
+            db_type: "sqlite".to_string(),
+            path: "/nonexistent/path/catalog.db".to_string(),
+            alias: "catalog".to_string(),
+            read_only: false,
+        });
+
+        assert!(source.restore_attachments().is_err());
+        assert!(source.query("SHOW ALL TABLES", &Parameters::new()).is_ok());
     }
 }
