@@ -63,3 +63,40 @@ fn members_inherit_workspace_lints() {
         "estos crates no heredan los lints del workspace; agregá `[lints]\\nworkspace = true` a su Cargo.toml: {missing:?}"
     );
 }
+
+/// README.md remite a `description` y `license` de cada crate en vez de
+/// listarlos; un member sin esos campos deja la referencia sin respaldo.
+#[test]
+fn members_declare_description_and_license() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let workspace = fs::read_to_string(root.join("Cargo.toml")).unwrap();
+    let mut errors = Vec::new();
+    for member in workspace
+        .lines()
+        .map(str::trim)
+        .filter(|l| l.starts_with("\"crates/"))
+        .map(|l| l.trim_end_matches(',').trim_matches('"'))
+    {
+        let manifest = fs::read_to_string(root.join(member).join("Cargo.toml")).unwrap();
+        let package = manifest.split("\n[").next().unwrap_or("");
+        let has = |key: &str| {
+            package
+                .lines()
+                .any(|l| l.split('=').next().unwrap_or("").trim() == key)
+        };
+        if !has("description") {
+            errors.push(format!(
+                "{member}/Cargo.toml: falta `description` en [package]"
+            ));
+        }
+        if !package
+            .lines()
+            .any(|l| l.trim() == r#"license = "MIT OR Apache-2.0""#)
+        {
+            errors.push(format!(
+                "{member}/Cargo.toml: falta `license = \"MIT OR Apache-2.0\"` en [package] (README.md declara esa licencia)"
+            ));
+        }
+    }
+    assert!(errors.is_empty(), "\n{}\n", errors.join("\n"));
+}

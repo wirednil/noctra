@@ -6,7 +6,6 @@
 - **[Design Document](DESIGN.md)** - Sección 5: Arquitectura de FDL2
 - **[RQL Extensions](RQL-EXTENSIONS.md)** - Sintaxis de templates usada en formularios
 - **[API Reference](API-REFERENCE.md)** - API programática de formularios
-- **[Roadmap](ROADMAP.md)** - Milestone 2: Implementación de formularios
 
 ## Introducción
 

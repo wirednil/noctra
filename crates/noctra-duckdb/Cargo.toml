@@ -3,6 +3,8 @@ name = "noctra-duckdb"
 version = "0.6.0"
 edition = "2021"
 rust-version.workspace = true
+description = "DuckDB data source for Noctra (CSV, JSON and Parquet files)"
+license = "MIT OR Apache-2.0"
 
 [dependencies]
 # La versión del crate fija la de libduckdb: ver duckdb-lib-version.

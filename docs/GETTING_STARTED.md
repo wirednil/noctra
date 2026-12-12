@@ -4,7 +4,6 @@
 
 - **[README](../README.md)** - Visión general del proyecto
 - **[Design Document](DESIGN.md)** - Arquitectura técnica detallada
-- **[Roadmap](ROADMAP.md)** - Milestones y timeline de desarrollo
 - **[RQL Extensions](RQL-EXTENSIONS.md)** - Referencia completa del lenguaje
 - **[NQL Specification](NQL-SPEC.md)** - 🆕 Noctra Query Language (multi-fuente)
 - **[FDL2 Specification](FDL2-SPEC.md)** - Lenguaje de definición de formularios
@@ -19,31 +18,15 @@ Bienvenido a **Noctra**, el entorno SQL interactivo moderno implementado en Rust
 
 ### Prerrequisitos
 
-- **Rust**: Versión 1.88 o superior
-- **Terminal**: Compatible con ncurses (Linux, macOS, Windows con WSL)
-- **SQLite**: Para el backend por defecto
-- **Git**: Para clonar el repository
-
-### Verificar Prerrequisitos
-
-```bash
-# Verificar Rust
-rustc --version
-# Debe mostrar: rustc 1.88.0 o superior
-
-# Verificar Cargo
-cargo --version
-
-# Verificar SQLite (opcional)
-sqlite3 --version
-```
+`./init.sh` verifica el toolchain (cargo, rustc, rustfmt, clippy, cc) y libduckdb, y dice qué instalar si falta algo. La versión mínima de Rust es el `rust-version` de [`Cargo.toml`](../Cargo.toml).
 
 ### Instalación desde Código Fuente
 
 ```bash
 # Clonar repository
-git clone https://github.com/noctra/noctra.git
+git clone https://github.com/wirednil/noctra.git
 cd noctra
+./init.sh
 
 # Build del workspace completo
 cargo build --workspace

@@ -4,7 +4,6 @@
 
 - **[README.md](../README.md)** - Project overview and features
 - **[DESIGN.md](DESIGN.md)** - Technical architecture
-- **[ROADMAP.md](ROADMAP.md)** - Development timeline and priorities
 - **[GETTING_STARTED.md](GETTING_STARTED.md)** - Setup and usage
 
 ---
@@ -28,5 +27,4 @@ When adding features, update relevant documentation:
 - **New form features** → Update [FDL2-SPEC.md](FDL2-SPEC.md)
 - **API changes** → Update [API-REFERENCE.md](API-REFERENCE.md)
 - **Architecture changes** → Update [DESIGN.md](DESIGN.md)
-- **New milestones** → Update [ROADMAP.md](ROADMAP.md)
 

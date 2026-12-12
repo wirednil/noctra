@@ -1,16 +1,11 @@
 # Noctra API Reference
 
-> **Version:** 1.1
-> **Last Updated:** 2025-11-09
-> **Status:** In Development (Milestone 4 - NQL Implementation)
-
 ## 📚 Related Documentation
 
 - **[Getting Started](GETTING_STARTED.md)** - Practical usage examples
 - **[Design Document](DESIGN.md)** - Complete technical architecture (Section 3: Core Components)
 - **[FDL2 Specification](FDL2-SPEC.md)** - Form API details
 - **[RQL Extensions](RQL-EXTENSIONS.md)** - Query language reference
-- **[Roadmap](ROADMAP.md)** - Implementation timeline and milestones
 
 ---
 
@@ -334,6 +329,3 @@ For NQL usage examples and complete specification, see [NQL-SPEC.md](NQL-SPEC.md
 
 ---
 
-**Status:** This API is under active development. See [ROADMAP.md](ROADMAP.md) for implementation timeline.
-
-**Current Progress:** M0-M3 Complete (100%) | M4 In Progress (25%) - NQL Foundation Implemented

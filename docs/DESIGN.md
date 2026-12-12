@@ -31,7 +31,7 @@
 - Text-first: Everything is text (queries, forms, configs)
 - SQL-first: Direct SQL access without ORM overhead
 - Declarative forms: TOML-based form definitions
-- Terminal UI: Professional ncurses-based interface
+- Terminal UI: ratatui-based interface
 - Batch-capable: Script automation support
 
 ### 1.2 Key Features
@@ -42,7 +42,7 @@
 - **Terminal UI (NWM)** - Noctra Window Manager
 - **Multiple backends** (SQLite, PostgreSQL, MySQL)
 - **Batch mode** for automation
-- **Optional daemon** (noctrad) for remote access
+- **Optional daemon** (noctrad) for remote access — planned: `crates/srv` is commented out of the workspace
 
 ### 1.3 Target Users
 
@@ -89,31 +89,7 @@
 
 ### 2.2 Workspace Structure
 
-```
-noctra/
-├── Cargo.toml              # Workspace root
-├── README.md
-├── docs/
-│   ├── DESIGN.md          # This document
-│   ├── GETTING_STARTED.md
-│   ├── FDL2-SPEC.md
-│   └── RQL-EXTENSIONS.md
-├── crates/
-│   ├── noctra-core/       # Runtime engine
-│   ├── noctra-parser/     # RQL parser
-│   ├── noctra-cli/        # CLI/REPL
-│   ├── noctra-tui/        # Terminal UI
-│   ├── noctra-srv/        # Daemon server
-│   ├── noctra-formlib/    # Forms library
-│   └── noctra-ffi/        # C bindings
-├── examples/
-│   ├── forms/
-│   ├── scripts/
-│   └── sample.db
-└── tests/
-    ├── integration/
-    └── fixtures/
-```
+Los crates son los `members` de [`Cargo.toml`](../Cargo.toml).
 
 ### 2.3 Data Flow
 
@@ -352,7 +328,7 @@ pub struct CompiledAction {
 
 ### 3.4 Terminal UI (`noctra-tui`)
 
-**Purpose:** Professional ncurses-based interface (Noctra Window Manager).
+**Purpose:** ratatui-based interface (Noctra Window Manager).
 
 See [Section 6: Noctra Window Manager](#6-noctra-window-manager-nwm) for detailed specification.
 
@@ -734,7 +710,7 @@ WHERE department = :dept
 
 ### 6.1 Overview
 
-The Noctra Window Manager (NWM) is a professional terminal-based user interface built on ncurses, providing a consistent and productive environment for database interaction.
+The Noctra Window Manager (NWM) is a professional terminal-based user interface built on ratatui, providing a consistent and productive environment for database interaction.
 
 ### 6.2 Screen Layout
 
@@ -1423,24 +1399,11 @@ criterion_main!(benches);
 
 **From Source:**
 ```bash
-git clone https://github.com/noctra/noctra.git
+git clone https://github.com/wirednil/noctra.git
 cd noctra
+./init.sh
 cargo build --release
-cargo install --path crates/noctra-cli
-```
-
-**Pre-built Binaries:**
-```bash
-# Linux
-curl -LO https://github.com/noctra/noctra/releases/latest/download/noctra-linux-x64.tar.gz
-tar xzf noctra-linux-x64.tar.gz
-sudo mv noctra /usr/local/bin/
-
-# macOS
-brew install noctra
-
-# Windows
-choco install noctra
+cargo install --path crates/cli
 ```
 
 ### 10.2 Configuration
@@ -1925,7 +1888,6 @@ WHERE o.order_date >= '2024-01-01';
 
 **📚 Documentation:**
 - Complete NQL specification: [docs/NQL-SPEC.md](NQL-SPEC.md)
-- Project status with M4 details: [docs/PROJECT_STATUS.md](PROJECT_STATUS.md)
 
 ---
 
