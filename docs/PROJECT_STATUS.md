@@ -1164,7 +1164,7 @@ Con M5 completado, Noctra ahora tiene:
 **Duración:** 7 semanas (11 nov — 23 dic 2025) - Extended from 6 weeks
 **Versión Target:** v0.6.0
 **Estado:** 📋 Fase 1 - Fundación (con Phase 1.5 planificada)
-**Plan de Implementación:** [M6_IMPLEMENTATION_PLAN_v2.md](M6_IMPLEMENTATION_PLAN_v2.md)
+**Plan de Implementación:** [M6_IMPLEMENTATION_PLAN_v2.md](archive/M6_IMPLEMENTATION_PLAN_v2.md)
 
 > ℹ️ **NOTE:** M6 plan actualizado a v2 basado en investigación crítica de DuckDB que reveló:
 > - Arrow integration es **MANDATORY** (no opcional como en v1)
@@ -1174,7 +1174,7 @@ Con M5 completado, Noctra ahora tiene:
 > - Performance targets actualizados (CSV 10MB: 500ms→200ms)
 > - `PER_THREAD_OUTPUT` mandatory para exports Parquet parallelos
 >
-> Ver [M6_IMPLEMENTATION_PLAN_v2.md](M6_IMPLEMENTATION_PLAN_v2.md) para el plan completo research-driven.
+> Ver [M6_IMPLEMENTATION_PLAN_v2.md](archive/M6_IMPLEMENTATION_PLAN_v2.md) para el plan completo research-driven.
 
 ### Vision Statement
 
@@ -1480,7 +1480,7 @@ enabled = ["parquet", "json"]
 
 ## Comando Final del Usuario
 
-```bash
+```bash planned
 noctra 'ventas.parquet'
 ```
 
@@ -1904,7 +1904,7 @@ TO 'latam.parquet' FORMAT PARQUET;
 
 ### Modos de Operación
 
-```bash
+```bash planned
 # Ad Hoc: Solo DuckDB, sin base de datos
 noctra --engine duckdb --use 'data.csv'
 

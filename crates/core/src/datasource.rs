@@ -6,7 +6,6 @@
 use crate::error::{NoctraError, Result};
 use crate::types::{Parameters, ResultSet};
 use std::fmt::Debug;
-use std::path::PathBuf;
 
 /// Trait for data sources in NQL
 ///

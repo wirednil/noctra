@@ -43,7 +43,10 @@ pub struct SqliteBackend {
     url: String,
 
     /// Configuración del backend
-    #[allow(dead_code)]
+    #[expect(
+        dead_code,
+        reason = "se guarda la config del backend pero todavía nada la lee"
+    )]
     config: SqliteConfig,
 }
 

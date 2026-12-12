@@ -2275,7 +2275,7 @@ fn get_source_icon(source_type: &SourceType) -> &'static str {
 
 #### Ad Hoc Mode (DuckDB Only)
 
-```bash
+```bash planned
 noctra --engine duckdb --use 'sales_2024.csv'
 ```
 
@@ -2285,7 +2285,7 @@ noctra --engine duckdb --use 'sales_2024.csv'
 
 #### Hybrid Mode (Default)
 
-```bash
+```bash planned
 noctra --engine hybrid --db warehouse.db --use 'recent_sales.csv'
 ```
 
@@ -2295,7 +2295,7 @@ noctra --engine hybrid --db warehouse.db --use 'recent_sales.csv'
 
 #### Traditional Mode (SQLite Only)
 
-```bash
+```bash planned
 noctra --engine sqlite --db database.db
 ```
 
@@ -2446,7 +2446,7 @@ pub fn validate_file_path(path: &Path, allowed_dirs: &[PathBuf]) -> Result<()> {
 - Configuration file optional
 
 **Recommended Migration:**
-```bash
+```bash planned
 # Before (v1.0): SQLite only
 noctra --db warehouse.db
 

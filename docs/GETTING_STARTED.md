@@ -9,7 +9,7 @@
 - **[NQL Specification](NQL-SPEC.md)** - 🆕 Noctra Query Language (multi-fuente)
 - **[FDL2 Specification](FDL2-SPEC.md)** - Lenguaje de definición de formularios
 - **[API Reference](API-REFERENCE.md)** - API de programación
-- **[Contributing](../CONTRIBUTING.md)** - Cómo contribuir al proyecto
+- **[Contributing](CONTRIBUTING.md)** - Cómo contribuir al proyecto
 
 ## Introducción
 
@@ -19,7 +19,7 @@ Bienvenido a **Noctra**, el entorno SQL interactivo moderno implementado en Rust
 
 ### Prerrequisitos
 
-- **Rust**: Versión 1.70 o superior
+- **Rust**: Versión 1.88 o superior
 - **Terminal**: Compatible con ncurses (Linux, macOS, Windows con WSL)
 - **SQLite**: Para el backend por defecto
 - **Git**: Para clonar el repository
@@ -29,7 +29,7 @@ Bienvenido a **Noctra**, el entorno SQL interactivo moderno implementado en Rust
 ```bash
 # Verificar Rust
 rustc --version
-# Debe mostrar: rustc 1.70.0 (ec8a8a0ca 2023-01-25) o superior
+# Debe mostrar: rustc 1.88.0 o superior
 
 # Verificar Cargo
 cargo --version
@@ -52,7 +52,7 @@ cargo build --workspace
 cargo test --workspace
 
 # Instalar binarios (opcional)
-cargo install --bin noctra --bin noctrad --path .
+cargo install --path crates/cli
 ```
 
 ### Verificar Instalación
@@ -63,7 +63,6 @@ cargo install --bin noctra --bin noctrad --path .
 
 # Verificar versión
 ./target/debug/noctra --version
-# Debe mostrar: noctra 0.1.0
 ```
 
 ## Primer Uso
@@ -381,7 +380,7 @@ select * from employees order by dept, nombre;
 Ejecuta en batch:
 
 ```bash
-noctra -b proceso_mensual.rql
+noctra batch proceso_mensual.rql
 ```
 
 ## 📄 Trabajar con Archivos CSV (NQL)
@@ -566,13 +565,13 @@ Nota el indicador `Fuente: csv:clientes` en la barra de estado.
 
 ```bash
 # Ejecutar script RQL
-noctra -b script.rql
+noctra batch script.rql
 
 # Ejecutar con parámetros
-noctra -b script.rql --param dept=IT --param salario_min=60000
+noctra batch script.rql --param dept=IT --param salario_min=60000
 
 # Ejecutar comando directo
-noctra -c "select * from employees where dept = 'IT'"
+noctra query "select * from employees where dept = 'IT'"
 ```
 
 ### Crear Script RQL
@@ -638,8 +637,8 @@ LET param = 'valor';
 # Verificar soporte de terminal
 echo $TERM
 
-# Si hay problemas, usar modo texto
-noctra --text-mode
+# Si hay problemas, usar el REPL en lugar de la TUI
+noctra repl
 
 # Configurar variables de terminal
 export TERM=xterm-256color
@@ -649,7 +648,7 @@ export TERM=xterm-256color
 
 ```bash
 # Ejecutar con logs detallados
-NOCTRA_DEBUG=1 noctra
+RUST_LOG=debug noctra
 
 # Ver logs en archivo
 noctra 2> noctra.log
@@ -674,13 +673,12 @@ create index idx_employees_dept on employees(dept);
 ## Recursos Adicionales
 
 ### Documentación
-- **[DESIGN.md](../DESIGN.md)** - Especificación técnica completa
+- **[DESIGN.md](DESIGN.md)** - Especificación técnica completa
 - **[FDL2-SPEC.md](FDL2-SPEC.md)** - Especificación de formularios
 - **[RQL-EXTENSIONS.md](RQL-EXTENSIONS.md)** - Extensiones SQL
 
 ### Ejemplos
 - **[examples/](../examples/)** - Formularios y scripts de ejemplo
-- **[tests/](../tests/)** - Casos de prueba
 
 ### Comunidad
 - **GitHub Issues**: Reportar bugs y solicitar features
@@ -690,13 +688,13 @@ create index idx_employees_dept on employees(dept);
 ### Scripts y Automatización
 ```bash
 # Ejecutar scripts SQL batch
-noctra --batch scripts/procesar_datos.rql
+noctra batch scripts/procesar_datos.rql
 
 # Ejecutar scripts con parámetros
-noctra --batch scripts/reporte.rql --param dept=IT --param fecha=2023-01-01
+noctra batch scripts/reporte.rql --param dept=IT --param fecha=2023-01-01
 
 # Formularios personalizados
-noctra form examples/empleados.toml --param filtro=SALES
+noctra form exec examples/empleados.toml --param filtro=SALES
 ```
 
 ---

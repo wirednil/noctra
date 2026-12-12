@@ -40,6 +40,17 @@ pub struct AttachmentConfig {
     pub read_only: bool,
 }
 
+impl AttachmentConfig {
+    /// Sentencia ATTACH que adjunta esta base
+    pub fn to_sql(&self) -> String {
+        let read_only = if self.read_only { " READ_ONLY" } else { "" };
+        format!(
+            "ATTACH '{}' AS {} (TYPE {}{});",
+            self.path, self.alias, self.db_type, read_only
+        )
+    }
+}
+
 impl AttachmentRegistry {
     /// Create new empty registry
     pub fn new() -> Self {
@@ -99,13 +110,7 @@ impl AttachmentRegistry {
     pub fn to_sql_commands(&self) -> Vec<String> {
         self.attachments
             .values()
-            .map(|config| {
-                let read_only = if config.read_only { " READ_ONLY" } else { "" };
-                format!(
-                    "ATTACH '{}' AS {} (TYPE {}{});",
-                    config.path, config.alias, config.db_type, read_only
-                )
-            })
+            .map(AttachmentConfig::to_sql)
             .collect()
     }
 }

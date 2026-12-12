@@ -561,6 +561,7 @@ mod tests {
                 actions: std::collections::HashMap::new(),
                 ui_config: None,
                 pagination: None,
+                ..Default::default()
             },
         ));
 

@@ -9,7 +9,7 @@ use std::fs;
 use std::path::Path;
 use thiserror::Error;
 
-use crate::forms::{ActionType, FieldType, Form, FormAction, FormField, ParamType};
+use crate::forms::{ActionType, FieldType, Form, FormAction, FormField, ParamType, SelectOption};
 
 /// Error de carga de formulario
 #[derive(Error, Debug)]
@@ -54,7 +54,7 @@ impl Default for LoaderConfig {
     fn default() -> Self {
         Self {
             base_path: None,
-            supported_extensions: vec!["toml".to_string(), "json".to_string()],
+            supported_extensions: vec!["toml".to_string(), "json".to_string(), "xml".to_string()],
             strict_validation: true,
             auto_detect_types: false,
         }
@@ -101,9 +101,10 @@ impl FormLoader {
         match extension {
             "toml" => self.load_from_toml(content, source),
             "json" => self.load_from_json(content, source),
+            "xml" => crate::xml_loader::load_from_xml(content, source),
             _ => Err(LoadError::ParseError(
                 source.to_string(),
-                "Formato no soportado. Use TOML o JSON".to_string(),
+                "Formato no soportado. Use TOML, JSON o XML".to_string(),
             )),
         }
     }
@@ -282,6 +283,7 @@ struct TomlField {
     width: Option<usize>,
     default: Option<String>,
     validations: Option<TomlValidations>,
+    options: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -292,6 +294,8 @@ struct TomlValidations {
     min_length: Option<usize>,
     max_length: Option<usize>,
     allowed_values: Option<Vec<String>>,
+    check: Option<String>,
+    check_message: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -338,6 +342,7 @@ struct JsonField {
     width: Option<usize>,
     default: Option<String>,
     validations: Option<JsonValidations>,
+    options: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -348,6 +353,8 @@ struct JsonValidations {
     min_length: Option<usize>,
     max_length: Option<usize>,
     allowed_values: Option<Vec<String>>,
+    check: Option<String>,
+    check_message: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -397,19 +404,32 @@ impl From<TomlForm> for Form {
             actions,
             ui_config: toml_form.ui_config.map(Into::into),
             pagination: toml_form.pagination.map(Into::into),
+            ..Default::default()
         }
     }
 }
 
 impl From<TomlField> for FormField {
     fn from(field: TomlField) -> Self {
+        let field_type = match field.field_type.to_lowercase().as_str() {
+            "select" => FieldType::Select {
+                options: field
+                    .options
+                    .unwrap_or_default()
+                    .into_iter()
+                    .map(SelectOption::from)
+                    .collect(),
+            },
+            other => parse_field_type(other),
+        };
         Self {
             label: field.label,
-            field_type: parse_field_type(&field.field_type),
+            field_type,
             required: field.required.unwrap_or(false),
             width: field.width,
             default: field.default,
             validations: field.validations.map(Into::into),
+            ..Default::default()
         }
     }
 }
@@ -423,6 +443,8 @@ impl From<TomlValidations> for crate::forms::FieldValidations {
             min_length: validations.min_length,
             max_length: validations.max_length,
             allowed_values: validations.allowed_values,
+            check: validations.check,
+            check_message: validations.check_message,
         }
     }
 }
@@ -438,6 +460,7 @@ impl From<TomlAction> for FormAction {
                 .as_deref()
                 .map(parse_param_type)
                 .unwrap_or(ParamType::Named),
+            endpoint: None,
         }
     }
 }
@@ -486,19 +509,32 @@ impl From<JsonForm> for Form {
             actions,
             ui_config: json_form.ui_config.map(Into::into),
             pagination: json_form.pagination.map(Into::into),
+            ..Default::default()
         }
     }
 }
 
 impl From<JsonField> for FormField {
     fn from(field: JsonField) -> Self {
+        let field_type = match field.field_type.to_lowercase().as_str() {
+            "select" => FieldType::Select {
+                options: field
+                    .options
+                    .unwrap_or_default()
+                    .into_iter()
+                    .map(SelectOption::from)
+                    .collect(),
+            },
+            other => parse_field_type(other),
+        };
         Self {
             label: field.label,
-            field_type: parse_field_type(&field.field_type),
+            field_type,
             required: field.required.unwrap_or(false),
             width: field.width,
             default: field.default,
             validations: field.validations.map(Into::into),
+            ..Default::default()
         }
     }
 }
@@ -512,6 +548,8 @@ impl From<JsonValidations> for crate::forms::FieldValidations {
             min_length: validations.min_length,
             max_length: validations.max_length,
             allowed_values: validations.allowed_values,
+            check: validations.check,
+            check_message: validations.check_message,
         }
     }
 }
@@ -527,6 +565,7 @@ impl From<JsonAction> for FormAction {
                 .as_deref()
                 .map(parse_param_type)
                 .unwrap_or(ParamType::Named),
+            endpoint: None,
         }
     }
 }

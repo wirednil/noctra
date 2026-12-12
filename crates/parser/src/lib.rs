@@ -14,4 +14,4 @@ pub use rql_ast::{ExportFormat, MapExpression, ParameterType, RqlAst, RqlParamet
 pub use template::{TemplateEngine, TemplateProcessor};
 
 #[cfg(test)]
-mod tests;  // Include comprehensive tests from tests.rs
+mod tests; // Include comprehensive tests from tests.rs

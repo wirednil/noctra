@@ -462,7 +462,10 @@ impl LayoutManager {
     }
 
     /// Aplicar layout de grid
-    #[allow(clippy::too_many_arguments)]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "parámetros de la grilla sueltos; agruparlos en un struct queda pendiente"
+    )]
     fn apply_grid_layout(
         &mut self,
         columns: usize,

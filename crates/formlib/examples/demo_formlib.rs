@@ -22,15 +22,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 println!("  Número de campos: {}", form.fields.len());
                 println!("\n  📋 Campos:");
                 for (name, field) in &form.fields {
-                    println!("    - {}: {} (tipo: {:?}, requerido: {})",
-                        name,
-                        field.label,
-                        field.field_type,
-                        field.required
+                    println!(
+                        "    - {}: {} (tipo: {:?}, requerido: {})",
+                        name, field.label, field.field_type, field.required
                     );
                 }
                 println!("\n  ⚙️ Acciones ({} total):", form.actions.len());
-                for (name, _action) in &form.actions {
+                for name in form.actions.keys() {
                     println!("    - {}", name);
                 }
             }
@@ -62,11 +60,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 let mut by_type: HashMap<String, Vec<String>> = HashMap::new();
                 for (name, field) in &form.fields {
                     let type_str = format!("{:?}", field.field_type);
-                    by_type.entry(type_str).or_insert_with(Vec::new).push(name.clone());
+                    by_type.entry(type_str).or_default().push(name.clone());
                 }
 
                 for (field_type, fields) in &by_type {
-                    println!("    {} ({}): {}", field_type, fields.len(), fields.join(", "));
+                    println!(
+                        "    {} ({}): {}",
+                        field_type,
+                        fields.len(),
+                        fields.join(", ")
+                    );
                 }
 
                 println!("\n  ⚙️ Acciones ({} total):", form.actions.len());
@@ -144,7 +147,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("\n4️⃣  Sistema de Navegación (FormGraph)");
     println!("{}", "-".repeat(70));
 
-    use noctra_formlib::graph::{NodeDefinition, NodeType, FormGraph, GraphConfig};
+    use noctra_formlib::graph::{FormGraph, GraphConfig, NodeDefinition, NodeType};
     use std::collections::HashMap;
 
     // Crear un grafo de formularios de ejemplo
@@ -198,13 +201,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("✓ FormGraph creado:");
     println!("  Versión: {}", graph.version);
     println!("  Título: {}", graph.title);
-    println!("  Nodo raíz: {} ({:?})", graph.root.title, graph.root.node_type);
+    println!(
+        "  Nodo raíz: {} ({:?})",
+        graph.root.title, graph.root.node_type
+    );
     println!("  Hijos: {}", graph.root.children.len());
     for child in &graph.root.children {
-        println!("    - {} ({:?}) - path: {:?}",
-            child.title,
-            child.node_type,
-            child.path
+        println!(
+            "    - {} ({:?}) - path: {:?}",
+            child.title, child.node_type, child.path
         );
     }
 

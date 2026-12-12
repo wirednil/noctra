@@ -2,6 +2,7 @@
 name = "noctra-tui"
 version = "0.1.0"
 edition = "2021"
+rust-version.workspace = true
 description = "TUI components and Noctra Window Manager for Noctra"
 license = "MIT OR Apache-2.0"
 authors = ["Claude Code <claude@anthropic.com>"]
@@ -44,3 +45,5 @@ crate-type = ["cdylib", "rlib"]
 
 [package.metadata.docs.rs]
 all-features = true
+[lints]
+workspace = true

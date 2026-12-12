@@ -7,7 +7,10 @@ use std::collections::HashMap;
 /// Motor de templates para RQL
 #[derive(Debug, Clone)]
 pub struct TemplateEngine {
-    #[allow(dead_code)]
+    #[expect(
+        dead_code,
+        reason = "se guarda la config del motor pero todavía nada la lee"
+    )]
     config: TemplateEngineConfig,
 }
 
@@ -201,7 +204,10 @@ impl Default for TemplateEngineConfig {
 /// Procesador de templates simple (deprecated, usar TemplateEngine)
 #[derive(Debug, Clone)]
 pub struct TemplateProcessor {
-    #[allow(dead_code)]
+    #[expect(
+        dead_code,
+        reason = "se guarda la config de templates pero todavía nada la lee"
+    )]
     config: TemplateConfig,
 }
 

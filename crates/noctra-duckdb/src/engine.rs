@@ -24,7 +24,9 @@ impl DuckDBEngine {
 
     /// Execute a SQL query
     pub fn execute_query(&self, sql: &str, params: &Parameters) -> Result<ResultSet> {
-        self.source.query(sql, params).map_err(|e| DuckDBError::QueryFailed(format!("Query execution failed: {}", e)))
+        self.source
+            .query(sql, params)
+            .map_err(|e| DuckDBError::QueryFailed(format!("Query execution failed: {}", e)))
     }
 
     /// Get the underlying DuckDB source

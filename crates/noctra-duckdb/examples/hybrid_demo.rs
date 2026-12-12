@@ -13,7 +13,6 @@
 //! ```
 
 use noctra_core::types::Parameters;
-use noctra_core::datasource::DataSource;
 use noctra_duckdb::{DuckDBConfig, DuckDBSource, QueryEngine, RqlParser, Statement};
 use rusqlite::Connection as SqliteConnection;
 use std::fs;
@@ -66,7 +65,10 @@ fn demo_configuration() -> Result<(), Box<dyn std::error::Error>> {
     // Remote I/O optimized config (S3, HTTP)
     let remote_config = DuckDBConfig::remote();
     println!("\nRemote config (optimized for S3/HTTP):");
-    println!("  - Threads: {:?} (3x cores for network latency)", remote_config.threads);
+    println!(
+        "  - Threads: {:?} (3x cores for network latency)",
+        remote_config.threads
+    );
 
     // Minimal config for embedded scenarios
     let minimal_config = DuckDBConfig::minimal();
@@ -102,7 +104,8 @@ fn demo_file_queries(csv_path: &str, json_path: &str) -> Result<(), Box<dyn std:
 
     // Query CSV
     println!("\n📈 Query 1: Total sales by category");
-    let sql = "SELECT category, COUNT(*) as count, SUM(price) as total FROM sales GROUP BY category";
+    let sql =
+        "SELECT category, COUNT(*) as count, SUM(price) as total FROM sales GROUP BY category";
     let result = engine.query(sql, &Parameters::new())?;
 
     println!("Results:");
@@ -136,7 +139,11 @@ fn demo_rql_parser(csv_path: &str, sqlite_path: &str) -> Result<(), Box<dyn std:
     println!("Parsing: {}", use_cmd);
     let stmt = RqlParser::parse(&use_cmd)?;
     match stmt {
-        Statement::Use { source, alias, source_type } => {
+        Statement::Use {
+            source,
+            alias,
+            source_type,
+        } => {
             println!("✅ Parsed USE command:");
             println!("   Source: {}", source);
             println!("   Alias: {}", alias);
@@ -151,7 +158,11 @@ fn demo_rql_parser(csv_path: &str, sqlite_path: &str) -> Result<(), Box<dyn std:
     println!("Parsing: {}", attach_cmd);
     let stmt = RqlParser::parse(&attach_cmd)?;
     match stmt {
-        Statement::Attach { path, alias, db_type } => {
+        Statement::Attach {
+            path,
+            alias,
+            db_type,
+        } => {
             println!("✅ Parsed ATTACH command:");
             println!("   Path: {}", path);
             println!("   Alias: {}", alias);
@@ -203,7 +214,10 @@ fn demo_rql_parser(csv_path: &str, sqlite_path: &str) -> Result<(), Box<dyn std:
 }
 
 /// Demo 4: Cross-Source JOINs
-fn demo_cross_source_joins(csv_path: &str, sqlite_path: &str) -> Result<(), Box<dyn std::error::Error>> {
+fn demo_cross_source_joins(
+    csv_path: &str,
+    sqlite_path: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
     println!("🔗 Demo 4: Cross-Source JOINs (CSV + SQLite)");
     println!("{}", "-".repeat(60));
 
@@ -258,7 +272,10 @@ fn demo_cross_source_joins(csv_path: &str, sqlite_path: &str) -> Result<(), Box<
 }
 
 /// Demo 5: Complex Analytics with CTEs
-fn demo_complex_analytics(csv_path: &str, sqlite_path: &str) -> Result<(), Box<dyn std::error::Error>> {
+fn demo_complex_analytics(
+    csv_path: &str,
+    sqlite_path: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
     println!("📊 Demo 5: Complex Analytics (CTEs + Aggregations)");
     println!("{}", "-".repeat(60));
 
@@ -340,7 +357,9 @@ fn demo_complex_analytics(csv_path: &str, sqlite_path: &str) -> Result<(), Box<d
 }
 
 /// Setup demo data files
-fn setup_demo_data(temp_dir: &TempDir) -> Result<(String, String, String), Box<dyn std::error::Error>> {
+fn setup_demo_data(
+    temp_dir: &TempDir,
+) -> Result<(String, String, String), Box<dyn std::error::Error>> {
     println!("🔧 Setting up demo data...");
 
     // Create CSV file: products.csv

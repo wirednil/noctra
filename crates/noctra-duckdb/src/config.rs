@@ -111,7 +111,7 @@ mod tests {
         // Default uses None for memory_limit (DuckDB handles it automatically)
         assert!(config.memory_limit.is_none());
         assert!(config.threads.is_some());
-        assert_eq!(config.enable_profiling, false);
+        assert!(!config.enable_profiling);
     }
 
     #[test]

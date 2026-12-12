@@ -8,8 +8,7 @@
 //! - AttachmentRegistry persistence
 
 use noctra_core::types::Parameters;
-use noctra_core::datasource::DataSource;
-use noctra_duckdb::{DuckDBSource, QueryEngine, RqlParser, Statement, SourceType};
+use noctra_duckdb::{DuckDBSource, QueryEngine, RqlParser, SourceType, Statement};
 use rusqlite::Connection as SqliteConnection;
 use std::fs;
 use tempfile::TempDir;
@@ -27,7 +26,9 @@ fn sqlite_extension_available() -> bool {
 
     // Try to attach it with DuckDB
     let mut source = DuckDBSource::new_in_memory().unwrap();
-    source.attach_sqlite(test_db.to_str().unwrap(), "test_attach").is_ok()
+    source
+        .attach_sqlite(test_db.to_str().unwrap(), "test_attach")
+        .is_ok()
 }
 
 /// Setup test environment with sample CSV and SQLite database
@@ -62,7 +63,8 @@ impl TestEnvironment {
                 order_date TEXT
             )",
             [],
-        ).expect("Failed to create orders table");
+        )
+        .expect("Failed to create orders table");
 
         conn.execute(
             "INSERT INTO orders (order_id, product_id, quantity, order_date) VALUES
@@ -71,7 +73,8 @@ impl TestEnvironment {
                 (103, 3, 1, '2024-01-17'),
                 (104, 1, 1, '2024-01-18')",
             [],
-        ).expect("Failed to insert orders");
+        )
+        .expect("Failed to insert orders");
 
         drop(conn);
 
@@ -94,7 +97,11 @@ fn test_rql_use_command() {
     let stmt = RqlParser::parse(&format!("USE '{}' AS products", env.csv_path)).unwrap();
 
     match stmt {
-        Statement::Use { source, alias, source_type } => {
+        Statement::Use {
+            source,
+            alias,
+            source_type,
+        } => {
             assert_eq!(alias, "products");
             assert_eq!(source_type, SourceType::CSV);
 
@@ -105,10 +112,12 @@ fn test_rql_use_command() {
     }
 
     // Query the registered file
-    let result = engine.query(
-        "SELECT * FROM products WHERE category = 'Electronics'",
-        &Parameters::new(),
-    ).unwrap();
+    let result = engine
+        .query(
+            "SELECT * FROM products WHERE category = 'Electronics'",
+            &Parameters::new(),
+        )
+        .unwrap();
 
     assert_eq!(result.rows.len(), 2);
     assert_eq!(result.columns.len(), 4);
@@ -130,10 +139,15 @@ fn test_rql_attach_command() {
     let stmt = RqlParser::parse(&format!(
         "ATTACH '{}' AS orders_db (TYPE sqlite)",
         env.sqlite_path
-    )).unwrap();
+    ))
+    .unwrap();
 
     match stmt {
-        Statement::Attach { path, alias, db_type } => {
+        Statement::Attach {
+            path,
+            alias,
+            db_type,
+        } => {
             assert_eq!(alias, "orders_db");
             assert_eq!(db_type, "sqlite");
 
@@ -144,10 +158,12 @@ fn test_rql_attach_command() {
     }
 
     // Query the attached database
-    let result = engine.query(
-        "SELECT COUNT(*) as total_orders FROM orders_db.orders",
-        &Parameters::new(),
-    ).unwrap();
+    let result = engine
+        .query(
+            "SELECT COUNT(*) as total_orders FROM orders_db.orders",
+            &Parameters::new(),
+        )
+        .unwrap();
 
     assert_eq!(result.rows.len(), 1);
 }
@@ -269,27 +285,47 @@ fn test_multiple_file_formats() {
 
     // Create JSON file
     let json_path = temp_dir.path().join("data.json");
-    fs::write(&json_path, r#"[{"id":1,"status":"active"},{"id":2,"status":"inactive"}]"#).unwrap();
+    fs::write(
+        &json_path,
+        r#"[{"id":1,"status":"active"},{"id":2,"status":"inactive"}]"#,
+    )
+    .unwrap();
 
     let mut engine = QueryEngine::new(DuckDBSource::new_in_memory().unwrap());
 
     // Register both files
-    engine.register_file(csv_path.to_str().unwrap(), "csv_data").unwrap();
-    engine.register_file(json_path.to_str().unwrap(), "json_data").unwrap();
+    engine
+        .register_file(csv_path.to_str().unwrap(), "csv_data")
+        .unwrap();
+    engine
+        .register_file(json_path.to_str().unwrap(), "json_data")
+        .unwrap();
 
     // Query CSV
-    let result = engine.query("SELECT SUM(value) as total FROM csv_data", &Parameters::new()).unwrap();
+    let result = engine
+        .query(
+            "SELECT SUM(value) as total FROM csv_data",
+            &Parameters::new(),
+        )
+        .unwrap();
     assert_eq!(result.rows.len(), 1);
 
     // Query JSON
-    let result = engine.query("SELECT * FROM json_data WHERE status = 'active'", &Parameters::new()).unwrap();
+    let result = engine
+        .query(
+            "SELECT * FROM json_data WHERE status = 'active'",
+            &Parameters::new(),
+        )
+        .unwrap();
     assert_eq!(result.rows.len(), 1);
 
     // JOIN across formats
-    let result = engine.query(
-        "SELECT c.id, c.value, j.status FROM csv_data c JOIN json_data j ON c.id = j.id",
-        &Parameters::new(),
-    ).unwrap();
+    let result = engine
+        .query(
+            "SELECT c.id, c.value, j.status FROM csv_data c JOIN json_data j ON c.id = j.id",
+            &Parameters::new(),
+        )
+        .unwrap();
     assert_eq!(result.rows.len(), 2);
 }
 
@@ -380,7 +416,7 @@ fn test_complex_cross_source_query() {
     let result = engine.query(sql, &Parameters::new()).unwrap();
 
     // Should return products over $50 with their order summaries
-    assert!(result.rows.len() > 0);
+    assert!(!result.rows.is_empty());
 
     // Verify all columns are present
     let column_names: Vec<&str> = result.columns.iter().map(|c| c.name.as_str()).collect();
@@ -412,13 +448,17 @@ fn test_query_registered_sources() {
     engine.register_file(&env.csv_path, "products").unwrap();
 
     // Verify we can query it
-    let result = engine.query("SELECT COUNT(*) as cnt FROM products", &Parameters::new()).unwrap();
+    let result = engine
+        .query("SELECT COUNT(*) as cnt FROM products", &Parameters::new())
+        .unwrap();
     assert_eq!(result.rows.len(), 1);
 
     // Register another file with same alias should work (overwrites)
     engine.register_file(&env.csv_path, "products").unwrap();
 
     // Query still works
-    let result = engine.query("SELECT * FROM products", &Parameters::new()).unwrap();
+    let result = engine
+        .query("SELECT * FROM products", &Parameters::new())
+        .unwrap();
     assert_eq!(result.rows.len(), 4);
 }

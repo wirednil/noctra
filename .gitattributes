@@ -1,0 +1,3 @@
+# Todo archivo de texto entra al repo y sale al checkout con LF, en cualquier OS.
+* text=auto eol=lf
+*.rs text eol=lf

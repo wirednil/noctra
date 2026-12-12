@@ -2,6 +2,7 @@
 name = "noctra-formlib"
 version = "0.1.0"
 edition = "2021"
+rust-version.workspace = true
 description = "Form Definition Language library for Noctra"
 license = "MIT OR Apache-2.0"
 authors = ["Claude Code <claude@anthropic.com>"]
@@ -16,6 +17,9 @@ toml = { version = "0.8", features = ["parse", "display"] }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 serde_with = { version = "3.0", features = ["json"] }
+
+# XML parsing (nilix forms)
+quick-xml = "0.41"
 
 # Text processing
 handlebars = "4.0"
@@ -45,3 +49,5 @@ crate-type = ["cdylib", "rlib"]
 
 [package.metadata.docs.rs]
 all-features = true
+[lints]
+workspace = true

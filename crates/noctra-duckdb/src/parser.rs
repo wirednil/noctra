@@ -181,9 +181,10 @@ impl RqlParser {
         // Pattern: ATTACH 'path' AS alias (TYPE type_name)
         // TYPE clause is optional, defaults to 'sqlite'
 
-        let pattern =
-            regex::Regex::new(r#"(?i)ATTACH\s+['"]([^'"]+)['"]\s+AS\s+(\w+)(?:\s+\(TYPE\s+(\w+)\))?"#)
-                .map_err(|e| DuckDBError::QueryFailed(format!("Regex error: {}", e)))?;
+        let pattern = regex::Regex::new(
+            r#"(?i)ATTACH\s+['"]([^'"]+)['"]\s+AS\s+(\w+)(?:\s+\(TYPE\s+(\w+)\))?"#,
+        )
+        .map_err(|e| DuckDBError::QueryFailed(format!("Regex error: {}", e)))?;
 
         if let Some(caps) = pattern.captures(sql) {
             let path = caps.get(1).unwrap().as_str().to_string();
@@ -193,7 +194,11 @@ impl RqlParser {
                 .map(|m| m.as_str().to_string())
                 .unwrap_or_else(|| "sqlite".to_string());
 
-            Ok(Statement::Attach { path, alias, db_type })
+            Ok(Statement::Attach {
+                path,
+                alias,
+                db_type,
+            })
         } else {
             Err(DuckDBError::QueryFailed(
                 "Invalid ATTACH syntax. Expected: ATTACH 'path' AS alias (TYPE type)".to_string(),
@@ -328,14 +333,8 @@ mod tests {
 
     #[test]
     fn test_source_type_from_path() {
-        assert_eq!(
-            SourceType::from_path("/path/to/data.csv"),
-            SourceType::CSV
-        );
-        assert_eq!(
-            SourceType::from_path("sales.parquet"),
-            SourceType::Parquet
-        );
+        assert_eq!(SourceType::from_path("/path/to/data.csv"), SourceType::CSV);
+        assert_eq!(SourceType::from_path("sales.parquet"), SourceType::Parquet);
         assert_eq!(SourceType::from_path("db.sqlite"), SourceType::SQLite);
     }
 

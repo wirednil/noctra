@@ -602,7 +602,7 @@ noctra> SELECT month, sales, RUNSUM(sales) FROM monthly_sales;
 ```
 
 **Multi-Backend:**
-```bash
+```bash planned
 $ noctra --backend postgresql --db postgres://localhost/mydb
 noctra> SELECT version();
 PostgreSQL 15.1 on x86_64-linux-gnu
@@ -1076,7 +1076,7 @@ FINANCE   ████████████ 34
 **Status:** 📋 Planning Phase (Fase 1 en progreso)
 **Target Date:** 2025-12-23 (Updated from 2026-03-01)
 **Version:** v2.0.0 (v0.6.0)
-**Implementation Plan:** [M6_IMPLEMENTATION_PLAN_v2.md](M6_IMPLEMENTATION_PLAN_v2.md)
+**Implementation Plan:** [M6_IMPLEMENTATION_PLAN_v2.md](archive/M6_IMPLEMENTATION_PLAN_v2.md)
 
 > ℹ️ **NOTE:** M6 timeline extended to 7 weeks to incorporate critical DuckDB research findings including:
 > - Mandatory Arrow integration (Phase 1, not Phase 5)
@@ -1086,7 +1086,7 @@ FINANCE   ████████████ 34
 > - Updated performance targets (CSV 10MB: 500ms→200ms)
 > - Mandatory `PER_THREAD_OUTPUT` for parallel Parquet exports
 >
-> See [M6_IMPLEMENTATION_PLAN_v2.md](M6_IMPLEMENTATION_PLAN_v2.md) for detailed research-driven implementation plan.
+> See [M6_IMPLEMENTATION_PLAN_v2.md](archive/M6_IMPLEMENTATION_PLAN_v2.md) for detailed research-driven implementation plan.
 
 ### Vision Statement
 
@@ -1508,7 +1508,7 @@ fn render_status_bar(&self, area: Rect, buf: &mut Buffer) {
 
 #### CLI Flags
 
-```bash
+```bash planned
 # Launch without database (DuckDB only)
 noctra --engine duckdb --use 'ventas.csv'
 
@@ -1693,7 +1693,7 @@ impl NoctraConfig {
 ### Example Workflows
 
 **Workflow 1: Ad Hoc CSV Analysis**
-```bash
+```bash planned
 # No database needed!
 $ noctra --engine duckdb --use 'sales_2024.csv'
 noctra> DESCRIBE sales_2024;
@@ -1702,7 +1702,7 @@ noctra> EXPORT (SELECT * FROM sales_2024 WHERE region = 'LATAM') TO 'latam_sales
 ```
 
 **Workflow 2: Hybrid Analytics**
-```bash
+```bash planned
 $ noctra --engine hybrid --db warehouse.db --use 'recent_sales.csv'
 noctra> USE 'customers.json' AS customers;
 noctra> SELECT c.name, s.total

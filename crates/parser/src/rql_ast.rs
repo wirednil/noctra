@@ -286,8 +286,15 @@ impl RqlAst {
             .map(|stmt| match stmt {
                 RqlStatement::Sql { sql, .. } => sql.clone(),
                 RqlStatement::Use { schema } => format!("USE {};", schema),
-                RqlStatement::UseSource { path, alias, options } => {
-                    let alias_str = alias.as_ref().map(|a| format!(" AS {}", a)).unwrap_or_default();
+                RqlStatement::UseSource {
+                    path,
+                    alias,
+                    options,
+                } => {
+                    let alias_str = alias
+                        .as_ref()
+                        .map(|a| format!(" AS {}", a))
+                        .unwrap_or_default();
                     let opts_str = if options.is_empty() {
                         String::new()
                     } else {
@@ -324,7 +331,11 @@ impl RqlAst {
                         format!("DESCRIBE {};", table)
                     }
                 }
-                RqlStatement::Import { file, table, options } => {
+                RqlStatement::Import {
+                    file,
+                    table,
+                    options,
+                } => {
                     let opts_str = if options.is_empty() {
                         String::new()
                     } else {
@@ -336,7 +347,12 @@ impl RqlAst {
                     };
                     format!("IMPORT '{}' AS {}{};", file, table, opts_str)
                 }
-                RqlStatement::Export { query, file, format, options } => {
+                RqlStatement::Export {
+                    query,
+                    file,
+                    format,
+                    options,
+                } => {
                     let format_str = match format {
                         ExportFormat::Csv => "CSV",
                         ExportFormat::Json => "JSON",
@@ -351,7 +367,10 @@ impl RqlAst {
                             .collect();
                         format!(" OPTIONS ({})", opts.join(", "))
                     };
-                    format!("EXPORT {} TO '{}' FORMAT {}{};", query, file, format_str, opts_str)
+                    format!(
+                        "EXPORT {} TO '{}' FORMAT {}{};",
+                        query, file, format_str, opts_str
+                    )
                 }
                 RqlStatement::Map { expressions } => {
                     let exprs: Vec<String> = expressions

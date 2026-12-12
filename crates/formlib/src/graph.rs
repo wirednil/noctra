@@ -167,7 +167,6 @@ impl FormGraph {
     }
 
     /// Verificar ciclos en el grafo
-    #[allow(clippy::only_used_in_recursion)]
     fn check_cycles(&self, node: &NodeDefinition, visited: &mut Vec<String>) -> GraphResult<()> {
         if visited.contains(&node.id) {
             return Err(GraphError::CycleDetected(format!(
@@ -224,7 +223,6 @@ impl FormGraph {
     }
 
     /// Buscar nodo recursivamente
-    #[allow(clippy::only_used_in_recursion)]
     fn find_node_recursive<'a>(
         &'a self,
         node: &'a NodeDefinition,
@@ -276,7 +274,6 @@ impl FormGraph {
     }
 
     /// Construir breadcrumb recursivamente
-    #[allow(clippy::only_used_in_recursion)]
     fn build_breadcrumb(
         &self,
         node: &NodeDefinition,

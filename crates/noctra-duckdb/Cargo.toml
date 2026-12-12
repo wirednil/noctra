@@ -2,9 +2,11 @@
 name = "noctra-duckdb"
 version = "0.6.0"
 edition = "2021"
+rust-version.workspace = true
 
 [dependencies]
-duckdb = { version = "1.1", default-features = false }
+# La versión del crate fija la de libduckdb: ver duckdb-lib-version.
+duckdb = { version = "=1.20001.0", default-features = false }
 noctra-core = { path = "../core" }
 anyhow = "1.0"
 thiserror = "1.0"
@@ -18,3 +20,5 @@ chrono = "0.4"
 tempfile = "3.0"
 env_logger = "0.10"
 rusqlite = { workspace = true }
+[lints]
+workspace = true

@@ -88,7 +88,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("Variables de sesión: {}", ast8.session_variables.len());
 
     for (i, stmt) in ast8.statements.iter().enumerate() {
-        println!("  Statement {}: {} (es_sql: {}, es_comando: {})",
+        println!(
+            "  Statement {}: {} (es_sql: {}, es_comando: {})",
             i + 1,
             stmt.statement_type(),
             stmt.is_sql(),
@@ -135,7 +136,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Test 12: Conversión a SQL
     println!("\n1️⃣2️⃣  Conversión AST a SQL");
     println!("{}", "-".repeat(70));
-    let sql12 = parser.parse_rql("USE demo; SELECT * FROM employees LIMIT 5").await?;
+    let sql12 = parser
+        .parse_rql("USE demo; SELECT * FROM employees LIMIT 5")
+        .await?;
     let generated_sql = sql12.to_sql();
     println!("SQL generado desde AST:");
     println!("{}", generated_sql);
