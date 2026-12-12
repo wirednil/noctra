@@ -22,13 +22,19 @@ pub struct SelectOption {
 
 impl SelectOption {
     pub fn new(value: impl Into<String>, label: impl Into<String>) -> Self {
-        Self { value: value.into(), label: label.into() }
+        Self {
+            value: value.into(),
+            label: label.into(),
+        }
     }
 
     /// Convierte un string simple en opción donde value == label
     pub fn from_str(s: impl Into<String>) -> Self {
         let s = s.into();
-        Self { value: s.clone(), label: s }
+        Self {
+            value: s.clone(),
+            label: s,
+        }
     }
 }
 

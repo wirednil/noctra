@@ -122,7 +122,10 @@ fn internal_links_resolve() {
                     if !anchors(&target_text).contains(anchor) {
                         errors.push(format!(
                             "{}:{}: link `{}`: el ancla `#{}` no coincide con ningún encabezado",
-                            rel(&doc), line, target, anchor
+                            rel(&doc),
+                            line,
+                            target,
+                            anchor
                         ));
                     }
                 }
@@ -236,7 +239,10 @@ fn cli_examples(text: &str) -> Vec<(usize, Vec<String>)> {
             argv.push(w.trim_end_matches(';').to_string());
         }
         // Sinopsis con placeholders (`<FILE>`, `[opciones]`) no son ejecutables.
-        if argv.iter().any(|w| w.starts_with('<') || w.starts_with('[')) {
+        if argv
+            .iter()
+            .any(|w| w.starts_with('<') || w.starts_with('['))
+        {
             continue;
         }
         argv[0] = "noctra".to_string();
@@ -268,6 +274,9 @@ fn cli_examples_parse() {
             }
         }
     }
-    assert!(count > 0, "no se encontró ningún ejemplo de CLI: el extractor está roto");
+    assert!(
+        count > 0,
+        "no se encontró ningún ejemplo de CLI: el extractor está roto"
+    );
     assert!(errors.is_empty(), "\n{}\n", errors.join("\n"));
 }

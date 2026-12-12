@@ -4,7 +4,7 @@
 //! Incluye layout fijo, modos de trabajo y gestión de comandos SQL/RQL.
 
 use crossterm::{
-    event::{self, Event, KeyCode, KeyEvent, EnableBracketedPaste, DisableBracketedPaste},
+    event::{self, DisableBracketedPaste, EnableBracketedPaste, Event, KeyCode, KeyEvent},
     execute,
     terminal::{disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen},
 };
@@ -22,7 +22,7 @@ use std::time::Duration;
 use tui_textarea::{Input, TextArea};
 
 // Backend integration
-use noctra_core::{Executor, ResultSet, Session, RqlQuery, NoctraError};
+use noctra_core::{Executor, NoctraError, ResultSet, RqlQuery, Session};
 use noctra_parser::{RqlProcessor, RqlStatement};
 
 use crate::nwm::UiMode;
@@ -158,35 +158,31 @@ impl<'a> NoctraTui<'a> {
             let dialog_selected = self.dialog_selected;
 
             // Obtener fuente activa y tabla actual
-            let active_source = self.executor.source_registry()
-                .active()
-                .map(|source| {
-                    let source_name = source.name().to_string();
+            let active_source = self.executor.source_registry().active().map(|source| {
+                let source_name = source.name().to_string();
 
-                    // Si es DuckDB, intentar obtener la lista de tablas registradas
-                    if source_name == "duckdb" {
-                        // Try to downcast to DuckDBSource to get registered files
-                        if let Ok(schema) = source.schema() {
-                            let table_names: Vec<String> = schema
-                                .iter()
-                                .map(|table| table.name.clone())
-                                .collect();
-                            if !table_names.is_empty() {
-                                return table_names.join(", ");
-                            }
+                // Si es DuckDB, intentar obtener la lista de tablas registradas
+                if source_name == "duckdb" {
+                    // Try to downcast to DuckDBSource to get registered files
+                    if let Ok(schema) = source.schema() {
+                        let table_names: Vec<String> =
+                            schema.iter().map(|table| table.name.clone()).collect();
+                        if !table_names.is_empty() {
+                            return table_names.join(", ");
                         }
                     }
+                }
 
-                    // Intentar extraer nombre de tabla del último resultado
-                    if let Some(results) = &current_results {
-                        // Extraer tabla del comando SQL (ej: "SELECT * FROM clientes")
-                        if let Some(table) = Self::extract_table_name(&results.status) {
-                            return format!("{}:{}", source_name, table);
-                        }
+                // Intentar extraer nombre de tabla del último resultado
+                if let Some(results) = &current_results {
+                    // Extraer tabla del comando SQL (ej: "SELECT * FROM clientes")
+                    if let Some(table) = Self::extract_table_name(&results.status) {
+                        return format!("{}:{}", source_name, table);
                     }
+                }
 
-                    source_name
-                });
+                source_name
+            });
 
             let help_visible = self.help_visible;
 
@@ -258,9 +254,9 @@ impl<'a> NoctraTui<'a> {
         let chunks = Layout::default()
             .direction(Direction::Vertical)
             .constraints([
-                Constraint::Length(1), // Header simplificado
-                Constraint::Min(10),   // Workspace (área dinámica)
-                Constraint::Length(1), // Separator
+                Constraint::Length(1),             // Header simplificado
+                Constraint::Min(10),               // Workspace (área dinámica)
+                Constraint::Length(1),             // Separator
                 Constraint::Length(footer_height), // Status bar / Shortcuts
             ])
             .split(size);
@@ -336,7 +332,13 @@ impl<'a> NoctraTui<'a> {
     ) {
         match mode {
             UiMode::Command => Self::render_command_mode(frame, area, command_editor),
-            UiMode::Result => Self::render_result_mode(frame, area, current_results, scroll_offset_x, scroll_offset_y),
+            UiMode::Result => Self::render_result_mode(
+                frame,
+                area,
+                current_results,
+                scroll_offset_x,
+                scroll_offset_y,
+            ),
             UiMode::Dialog => Self::render_dialog_mode(
                 frame,
                 area,
@@ -421,34 +423,45 @@ impl<'a> NoctraTui<'a> {
             };
 
             // Crear header como una sola línea de texto con separadores
-            let header_text = visible_columns.iter().enumerate().map(|(idx, &i)| {
-                let col_name = &results.columns[i];
-                let col_width = col_widths[i];
-
-                if idx < visible_columns.len() - 1 {
-                    format!("{:<width$} │", col_name, width = col_width)
-                } else {
-                    format!("{:<width$}", col_name, width = col_width)
-                }
-            }).collect::<Vec<_>>().join(" ");
-
-            let header = Row::new(vec![Cell::from(header_text)
-                    .style(Style::default().add_modifier(Modifier::BOLD))])
-                .style(Style::default().fg(Color::Yellow))
-                .height(1);
-
-            // Crear filas visibles con columnas alineadas y separadores
-            let rows = visible_rows.iter().map(|row| {
-                let row_text = visible_columns.iter().enumerate().map(|(idx, &i)| {
-                    let cell_text = row.get(i).map(|s| s.as_str()).unwrap_or("");
+            let header_text = visible_columns
+                .iter()
+                .enumerate()
+                .map(|(idx, &i)| {
+                    let col_name = &results.columns[i];
                     let col_width = col_widths[i];
 
                     if idx < visible_columns.len() - 1 {
-                        format!("{:<width$} │", cell_text, width = col_width)
+                        format!("{:<width$} │", col_name, width = col_width)
                     } else {
-                        format!("{:<width$}", cell_text, width = col_width)
+                        format!("{:<width$}", col_name, width = col_width)
                     }
-                }).collect::<Vec<_>>().join(" ");
+                })
+                .collect::<Vec<_>>()
+                .join(" ");
+
+            let header = Row::new(vec![
+                Cell::from(header_text).style(Style::default().add_modifier(Modifier::BOLD))
+            ])
+            .style(Style::default().fg(Color::Yellow))
+            .height(1);
+
+            // Crear filas visibles con columnas alineadas y separadores
+            let rows = visible_rows.iter().map(|row| {
+                let row_text = visible_columns
+                    .iter()
+                    .enumerate()
+                    .map(|(idx, &i)| {
+                        let cell_text = row.get(i).map(|s| s.as_str()).unwrap_or("");
+                        let col_width = col_widths[i];
+
+                        if idx < visible_columns.len() - 1 {
+                            format!("{:<width$} │", cell_text, width = col_width)
+                        } else {
+                            format!("{:<width$}", cell_text, width = col_width)
+                        }
+                    })
+                    .collect::<Vec<_>>()
+                    .join(" ");
 
                 Row::new(vec![Cell::from(row_text)]).height(1)
             });
@@ -498,8 +511,7 @@ impl<'a> NoctraTui<'a> {
                 results.status
             );
 
-            let status = Paragraph::new(scroll_indicator)
-                .style(Style::default().fg(Color::Gray));
+            let status = Paragraph::new(scroll_indicator).style(Style::default().fg(Color::Gray));
 
             frame.render_widget(status, status_area);
 
@@ -520,8 +532,7 @@ impl<'a> NoctraTui<'a> {
                     "↓"
                 };
 
-                let arrow_widget = Paragraph::new(arrows)
-                    .style(Style::default().fg(Color::Cyan));
+                let arrow_widget = Paragraph::new(arrows).style(Style::default().fg(Color::Cyan));
 
                 frame.render_widget(arrow_widget, arrow_area);
             }
@@ -703,17 +714,17 @@ impl<'a> NoctraTui<'a> {
                         // Crear barra de progreso visual (10 caracteres)
                         let bar_width = 10;
                         let filled = (progress_pct * bar_width / 100).min(bar_width);
-                        let progress_bar = format!(
-                            "[{}{}]",
-                            "=".repeat(filled),
-                            " ".repeat(bar_width - filled)
-                        );
+                        let progress_bar =
+                            format!("[{}{}]", "=".repeat(filled), " ".repeat(bar_width - filled));
 
                         // Mostrar rango de columnas y filas visibles
                         let col_info = format!("Col {}/{}", scroll_offset_x + 1, total_cols);
                         let row_info = format!("Row {}/{}", scroll_offset_y + 1, total_rows);
 
-                        format!(" {} {}% | {} | {}", progress_bar, progress_pct, col_info, row_info)
+                        format!(
+                            " {} {}% | {} | {}",
+                            progress_bar, progress_pct, col_info, row_info
+                        )
                     } else {
                         String::new()
                     }
@@ -744,7 +755,8 @@ impl<'a> NoctraTui<'a> {
             } else {
                 // Con información de posición, distribuir: modo | info | ayuda
                 let total_content_len = mode_text.len() + position_info.len() + help_hint.len();
-                let available_padding = area.width.saturating_sub(total_content_len as u16) as usize;
+                let available_padding =
+                    area.width.saturating_sub(total_content_len as u16) as usize;
 
                 // Distribuir padding: 1/3 antes del modo, 2/3 entre info y ayuda
                 let left_pad = available_padding / 3;
@@ -912,7 +924,10 @@ impl<'a> NoctraTui<'a> {
         }
 
         // Manejar Ctrl+Left y Ctrl+Right separadamente
-        if key.modifiers.contains(crossterm::event::KeyModifiers::CONTROL) {
+        if key
+            .modifiers
+            .contains(crossterm::event::KeyModifiers::CONTROL)
+        {
             match key.code {
                 KeyCode::Left => {
                     // Ctrl+Left: ir a primera columna (como '0')
@@ -1118,10 +1133,9 @@ impl<'a> NoctraTui<'a> {
         let result = std::thread::spawn(move || {
             let rt = tokio::runtime::Runtime::new().unwrap();
             let processor = RqlProcessor::new();
-            rt.block_on(async {
-                processor.process(&cmd).await
-            })
-        }).join();
+            rt.block_on(async { processor.process(&cmd).await })
+        })
+        .join();
 
         let ast = match result {
             Ok(r) => r,
@@ -1137,7 +1151,11 @@ impl<'a> NoctraTui<'a> {
                             // Ejecutar SQL normal con execute_rql (usa fuente activa si existe)
                             self.execute_sql_statement(sql)?;
                         }
-                        RqlStatement::UseSource { path, alias, options } => {
+                        RqlStatement::UseSource {
+                            path,
+                            alias,
+                            options,
+                        } => {
                             self.handle_use_source(path, alias.as_deref(), options)?;
                         }
                         RqlStatement::ShowSources => {
@@ -1152,16 +1170,28 @@ impl<'a> NoctraTui<'a> {
                         RqlStatement::Describe { source, table } => {
                             self.handle_describe(source.as_deref(), table)?;
                         }
-                        RqlStatement::Let { variable, expression } => {
+                        RqlStatement::Let {
+                            variable,
+                            expression,
+                        } => {
                             self.handle_let(variable, expression)?;
                         }
                         RqlStatement::Unset { variables } => {
                             self.handle_unset(variables)?;
                         }
-                        RqlStatement::Import { file, table, options } => {
+                        RqlStatement::Import {
+                            file,
+                            table,
+                            options,
+                        } => {
                             self.handle_import(file, table, options)?;
                         }
-                        RqlStatement::Export { query, file, format, options } => {
+                        RqlStatement::Export {
+                            query,
+                            file,
+                            format,
+                            options,
+                        } => {
                             self.handle_export(query, file, format, options)?;
                         }
                         RqlStatement::Map { expressions } => {
@@ -1171,7 +1201,10 @@ impl<'a> NoctraTui<'a> {
                             self.handle_filter(condition)?;
                         }
                         _ => {
-                            self.show_error_dialog(&format!("⚠️ Comando no implementado: {:?}", statement.statement_type()));
+                            self.show_error_dialog(&format!(
+                                "⚠️ Comando no implementado: {:?}",
+                                statement.statement_type()
+                            ));
                         }
                     }
                 }
@@ -1214,17 +1247,26 @@ impl<'a> NoctraTui<'a> {
     }
 
     /// Manejar comando USE SOURCE
-    fn handle_use_source(&mut self, path: &str, alias: Option<&str>, _options: &HashMap<String, String>) -> Result<(), Box<dyn std::error::Error>> {
+    fn handle_use_source(
+        &mut self,
+        path: &str,
+        alias: Option<&str>,
+        _options: &HashMap<String, String>,
+    ) -> Result<(), Box<dyn std::error::Error>> {
         // Detectar tipo de fuente por extensión
         if path.ends_with(".csv") || path.ends_with(".json") || path.ends_with(".parquet") {
             let table_name = alias.unwrap_or(path);
 
             #[cfg(debug_assertions)]
-            eprintln!("[DEBUG TUI] Loading file into DuckDB: {} as {}", path, table_name);
+            eprintln!(
+                "[DEBUG TUI] Loading file into DuckDB: {} as {}",
+                path, table_name
+            );
 
             // Buscar si ya existe una fuente DuckDB registrada
             let registry = self.executor.source_registry_mut();
-            let duckdb_source_exists = registry.list_sources()
+            let duckdb_source_exists = registry
+                .list_sources()
                 .iter()
                 .any(|(name, _)| name == "duckdb");
 
@@ -1238,45 +1280,63 @@ impl<'a> NoctraTui<'a> {
                     let duckdb_source = source
                         .as_any_mut()
                         .downcast_mut::<noctra_duckdb::DuckDBSource>()
-                        .ok_or_else(|| NoctraError::Internal("Source 'duckdb' is not a DuckDBSource".to_string()))?;
+                        .ok_or_else(|| {
+                            NoctraError::Internal(
+                                "Source 'duckdb' is not a DuckDBSource".to_string(),
+                            )
+                        })?;
 
-                    duckdb_source.register_file(path, table_name)
-                        .map_err(|e| NoctraError::Internal(format!("Error registering file: {}", e)))?;
+                    duckdb_source.register_file(path, table_name).map_err(|e| {
+                        NoctraError::Internal(format!("Error registering file: {}", e))
+                    })?;
 
                     #[cfg(debug_assertions)]
                     eprintln!("[DEBUG TUI] File registered in existing DuckDB instance");
                 } else {
-                    return Err(Box::new(NoctraError::Internal("DuckDB source not found".to_string())));
+                    return Err(Box::new(NoctraError::Internal(
+                        "DuckDB source not found".to_string(),
+                    )));
                 }
             } else {
                 // Crear nueva instancia DuckDB y registrarla
                 #[cfg(debug_assertions)]
                 eprintln!("[DEBUG TUI] Creating new DuckDB source");
 
-                let mut duckdb_source = noctra_duckdb::DuckDBSource::new_in_memory()
-                    .map_err(|e| NoctraError::Internal(format!("Error creating DuckDB source: {}", e)))?;
+                let mut duckdb_source =
+                    noctra_duckdb::DuckDBSource::new_in_memory().map_err(|e| {
+                        NoctraError::Internal(format!("Error creating DuckDB source: {}", e))
+                    })?;
 
-                duckdb_source.register_file(path, table_name)
+                duckdb_source
+                    .register_file(path, table_name)
                     .map_err(|e| NoctraError::Internal(format!("Error registering file: {}", e)))?;
 
                 #[cfg(debug_assertions)]
                 eprintln!("[DEBUG TUI] DuckDB source created successfully");
 
                 // Registrar fuente con nombre fijo "duckdb"
-                registry.register("duckdb".to_string(), Box::new(duckdb_source))
-                    .map_err(|e| NoctraError::Internal(format!("Error registering source: {}", e)))?;
+                registry
+                    .register("duckdb".to_string(), Box::new(duckdb_source))
+                    .map_err(|e| {
+                        NoctraError::Internal(format!("Error registering source: {}", e))
+                    })?;
 
                 #[cfg(debug_assertions)]
                 eprintln!("[DEBUG TUI] DuckDB source registered as 'duckdb'");
             }
 
             #[cfg(debug_assertions)]
-            eprintln!("[DEBUG TUI] Active source: {:?}",
-                self.executor.source_registry().active().map(|s| s.name()));
+            eprintln!(
+                "[DEBUG TUI] Active source: {:?}",
+                self.executor.source_registry().active().map(|s| s.name())
+            );
 
             // Success - no dialog in release mode
         } else {
-            self.show_error_dialog(&format!("❌ Tipo de fuente no soportado: {}\n(Soportados: .csv, .json, .parquet)", path));
+            self.show_error_dialog(&format!(
+                "❌ Tipo de fuente no soportado: {}\n(Soportados: .csv, .json, .parquet)",
+                path
+            ));
         }
 
         Ok(())
@@ -1298,21 +1358,34 @@ impl<'a> NoctraTui<'a> {
 
         // Crear columnas
         let columns = vec![
-            Column { name: "Alias".to_string(), data_type: "TEXT".to_string(), ordinal: 0 },
-            Column { name: "Tipo".to_string(), data_type: "TEXT".to_string(), ordinal: 1 },
-            Column { name: "Path".to_string(), data_type: "TEXT".to_string(), ordinal: 2 },
+            Column {
+                name: "Alias".to_string(),
+                data_type: "TEXT".to_string(),
+                ordinal: 0,
+            },
+            Column {
+                name: "Tipo".to_string(),
+                data_type: "TEXT".to_string(),
+                ordinal: 1,
+            },
+            Column {
+                name: "Path".to_string(),
+                data_type: "TEXT".to_string(),
+                ordinal: 2,
+            },
         ];
 
         // Crear filas
-        let rows: Vec<Row> = sources.iter().map(|(alias, source_type)| {
-            Row {
+        let rows: Vec<Row> = sources
+            .iter()
+            .map(|(alias, source_type)| Row {
                 values: vec![
                     Value::Text(alias.clone()),
                     Value::Text(source_type.type_name().to_string()),
                     Value::Text(source_type.display_path().to_string()),
-                ]
-            }
-        }).collect();
+                ],
+            })
+            .collect();
 
         let result_set = ResultSet {
             columns,
@@ -1331,7 +1404,10 @@ impl<'a> NoctraTui<'a> {
     }
 
     /// Manejar comando SHOW TABLES
-    fn handle_show_tables(&mut self, source: Option<&str>) -> Result<(), Box<dyn std::error::Error>> {
+    fn handle_show_tables(
+        &mut self,
+        source: Option<&str>,
+    ) -> Result<(), Box<dyn std::error::Error>> {
         use noctra_core::types::{Column, Row, Value};
 
         let mut table_list = Vec::new();
@@ -1346,11 +1422,17 @@ impl<'a> NoctraTui<'a> {
                         }
                     }
                     Err(e) => {
-                        return Err(Box::new(NoctraError::Internal(format!("Error obteniendo schema: {}", e))));
+                        return Err(Box::new(NoctraError::Internal(format!(
+                            "Error obteniendo schema: {}",
+                            e
+                        ))));
                     }
                 }
             } else {
-                return Err(Box::new(NoctraError::Internal(format!("Fuente '{}' no encontrada", source_name))));
+                return Err(Box::new(NoctraError::Internal(format!(
+                    "Fuente '{}' no encontrada",
+                    source_name
+                ))));
             }
         } else {
             // Mostrar todas las tablas de todas las fuentes
@@ -1367,16 +1449,19 @@ impl<'a> NoctraTui<'a> {
         }
 
         // Crear columnas
-        let columns = vec![
-            Column { name: "table".to_string(), data_type: "TEXT".to_string(), ordinal: 0 },
-        ];
+        let columns = vec![Column {
+            name: "table".to_string(),
+            data_type: "TEXT".to_string(),
+            ordinal: 0,
+        }];
 
         // Crear filas
-        let rows: Vec<Row> = table_list.iter().map(|table_name| {
-            Row {
-                values: vec![Value::Text(table_name.clone())]
-            }
-        }).collect();
+        let rows: Vec<Row> = table_list
+            .iter()
+            .map(|table_name| Row {
+                values: vec![Value::Text(table_name.clone())],
+            })
+            .collect();
 
         let result_set = ResultSet {
             columns,
@@ -1402,19 +1487,25 @@ impl<'a> NoctraTui<'a> {
 
         // Crear columnas
         let columns = vec![
-            Column { name: "Variable".to_string(), data_type: "TEXT".to_string(), ordinal: 0 },
-            Column { name: "Valor".to_string(), data_type: "TEXT".to_string(), ordinal: 1 },
+            Column {
+                name: "Variable".to_string(),
+                data_type: "TEXT".to_string(),
+                ordinal: 0,
+            },
+            Column {
+                name: "Valor".to_string(),
+                data_type: "TEXT".to_string(),
+                ordinal: 1,
+            },
         ];
 
         // Crear filas
-        let rows: Vec<Row> = vars.iter().map(|(name, value)| {
-            Row {
-                values: vec![
-                    Value::Text(name.clone()),
-                    Value::Text(value.to_string()),
-                ]
-            }
-        }).collect();
+        let rows: Vec<Row> = vars
+            .iter()
+            .map(|(name, value)| Row {
+                values: vec![Value::Text(name.clone()), Value::Text(value.to_string())],
+            })
+            .collect();
 
         let result_set = ResultSet {
             columns,
@@ -1433,7 +1524,11 @@ impl<'a> NoctraTui<'a> {
     }
 
     /// Manejar comando DESCRIBE
-    fn handle_describe(&mut self, source: Option<&str>, table: &str) -> Result<(), Box<dyn std::error::Error>> {
+    fn handle_describe(
+        &mut self,
+        source: Option<&str>,
+        table: &str,
+    ) -> Result<(), Box<dyn std::error::Error>> {
         use noctra_core::types::{Column, Row, Value};
 
         if let Some(source_name) = source {
@@ -1444,19 +1539,29 @@ impl<'a> NoctraTui<'a> {
                         if let Some(table_info) = tables.iter().find(|t| t.name == table) {
                             // Crear columnas
                             let columns = vec![
-                                Column { name: "Campos".to_string(), data_type: "TEXT".to_string(), ordinal: 0 },
-                                Column { name: "Tipo".to_string(), data_type: "TEXT".to_string(), ordinal: 1 },
+                                Column {
+                                    name: "Campos".to_string(),
+                                    data_type: "TEXT".to_string(),
+                                    ordinal: 0,
+                                },
+                                Column {
+                                    name: "Tipo".to_string(),
+                                    data_type: "TEXT".to_string(),
+                                    ordinal: 1,
+                                },
                             ];
 
                             // Crear filas
-                            let rows: Vec<Row> = table_info.columns.iter().map(|col| {
-                                Row {
+                            let rows: Vec<Row> = table_info
+                                .columns
+                                .iter()
+                                .map(|col| Row {
                                     values: vec![
                                         Value::Text(col.name.clone()),
                                         Value::Text(col.data_type.clone()),
-                                    ]
-                                }
-                            }).collect();
+                                    ],
+                                })
+                                .collect();
 
                             let result_set = ResultSet {
                                 columns,
@@ -1466,33 +1571,52 @@ impl<'a> NoctraTui<'a> {
                             };
 
                             // Mostrar como resultado de tabla
-                            self.current_results = Some(self.convert_result_set(result_set, &format!("DESCRIBE {}.{}", source_name, table)));
+                            self.current_results = Some(self.convert_result_set(
+                                result_set,
+                                &format!("DESCRIBE {}.{}", source_name, table),
+                            ));
                             self.result_scroll_offset_x = 0;
                             self.result_scroll_offset_y = 0;
                             self.mode = UiMode::Result;
 
                             return Ok(());
                         } else {
-                            return Err(Box::new(NoctraError::Internal(format!("Tabla '{}' no encontrada en '{}'", table, source_name))));
+                            return Err(Box::new(NoctraError::Internal(format!(
+                                "Tabla '{}' no encontrada en '{}'",
+                                table, source_name
+                            ))));
                         }
                     }
                     Err(e) => {
-                        return Err(Box::new(NoctraError::Internal(format!("Error obteniendo schema: {}", e))));
+                        return Err(Box::new(NoctraError::Internal(format!(
+                            "Error obteniendo schema: {}",
+                            e
+                        ))));
                     }
                 }
             } else {
-                return Err(Box::new(NoctraError::Internal(format!("Fuente '{}' no encontrada", source_name))));
+                return Err(Box::new(NoctraError::Internal(format!(
+                    "Fuente '{}' no encontrada",
+                    source_name
+                ))));
             }
         } else {
-            return Err(Box::new(NoctraError::Internal("DESCRIBE requiere especificar la fuente: DESCRIBE source.table".to_string())));
+            return Err(Box::new(NoctraError::Internal(
+                "DESCRIBE requiere especificar la fuente: DESCRIBE source.table".to_string(),
+            )));
         }
     }
 
     /// Manejar comando LET
-    fn handle_let(&mut self, variable: &str, expression: &str) -> Result<(), Box<dyn std::error::Error>> {
+    fn handle_let(
+        &mut self,
+        variable: &str,
+        expression: &str,
+    ) -> Result<(), Box<dyn std::error::Error>> {
         // Evaluar la expresión (por ahora, simplemente tomar el valor literal)
         let value = expression.trim_matches('\'').trim_matches('"');
-        self.session.set_variable(variable.to_string(), value.to_string());
+        self.session
+            .set_variable(variable.to_string(), value.to_string());
 
         self.show_info_dialog(&format!("✅ Variable '{}' = '{}'", variable, value));
         Ok(())
@@ -1512,7 +1636,12 @@ impl<'a> NoctraTui<'a> {
 
     /// Manejar comando IMPORT
     /// Sintaxis: IMPORT 'file.csv' AS table OPTIONS (delimiter=',', header=true)
-    fn handle_import(&mut self, file: &str, table: &str, options: &HashMap<String, String>) -> Result<(), Box<dyn std::error::Error>> {
+    fn handle_import(
+        &mut self,
+        file: &str,
+        table: &str,
+        options: &HashMap<String, String>,
+    ) -> Result<(), Box<dyn std::error::Error>> {
         use std::fs::File;
         use std::io::{BufRead, BufReader};
         use std::path::Path;
@@ -1528,9 +1657,10 @@ impl<'a> NoctraTui<'a> {
         let is_json = file.ends_with(".json");
 
         if !is_csv && !is_json {
-            return Err(Box::new(NoctraError::Internal(
-                format!("Formato de archivo no soportado: {} (solo .csv y .json)", file)
-            )));
+            return Err(Box::new(NoctraError::Internal(format!(
+                "Formato de archivo no soportado: {} (solo .csv y .json)",
+                file
+            ))));
         }
 
         // Check file size (max 100MB)
@@ -1554,12 +1684,11 @@ impl<'a> NoctraTui<'a> {
 
         if is_csv {
             // Importar CSV
-            let delimiter = options.get("delimiter")
+            let delimiter = options
+                .get("delimiter")
                 .and_then(|d| d.chars().next())
                 .unwrap_or(',');
-            let has_header = options.get("header")
-                .map(|h| h == "true")
-                .unwrap_or(true);
+            let has_header = options.get("header").map(|h| h == "true").unwrap_or(true);
 
             let mut lines = reader.lines();
 
@@ -1576,16 +1705,22 @@ impl<'a> NoctraTui<'a> {
                 .collect();
 
             if columns.is_empty() {
-                return Err(Box::new(NoctraError::Internal("No se encontraron columnas en CSV".into())));
+                return Err(Box::new(NoctraError::Internal(
+                    "No se encontraron columnas en CSV".into(),
+                )));
             }
 
             // Crear tabla en SQLite
-            let column_defs: Vec<String> = columns.iter()
-                .map(|col| format!("{} TEXT", col))
-                .collect();
-            let create_sql = format!("CREATE TABLE IF NOT EXISTS {} ({})", table, column_defs.join(", "));
+            let column_defs: Vec<String> =
+                columns.iter().map(|col| format!("{} TEXT", col)).collect();
+            let create_sql = format!(
+                "CREATE TABLE IF NOT EXISTS {} ({})",
+                table,
+                column_defs.join(", ")
+            );
 
-            self.executor.execute_sql(&self.session, &create_sql)
+            self.executor
+                .execute_sql(&self.session, &create_sql)
                 .map_err(|e| NoctraError::Internal(format!("Error creando tabla: {}", e)))?;
 
             // Insertar datos
@@ -1599,7 +1734,8 @@ impl<'a> NoctraTui<'a> {
                     .collect();
 
                 // Construir INSERT con valores literales (por simplicidad)
-                let values_str = values.iter()
+                let values_str = values
+                    .iter()
                     .map(|v| format!("'{}'", v.replace('\'', "''")))
                     .collect::<Vec<_>>()
                     .join(", ");
@@ -1624,7 +1760,8 @@ impl<'a> NoctraTui<'a> {
                 }
 
                 // Construir INSERT con valores literales
-                let values_str = values.iter()
+                let values_str = values
+                    .iter()
                     .map(|v| format!("'{}'", v.replace('\'', "''")))
                     .collect::<Vec<_>>()
                     .join(", ");
@@ -1633,7 +1770,10 @@ impl<'a> NoctraTui<'a> {
                 rows_imported += 1;
             }
 
-            self.show_info_dialog(&format!("✅ Importadas {} filas desde '{}' a tabla '{}'", rows_imported, file, table));
+            self.show_info_dialog(&format!(
+                "✅ Importadas {} filas desde '{}' a tabla '{}'",
+                rows_imported, file, table
+            ));
         } else if is_json {
             // Importar JSON (array de objetos)
             use serde_json::Value as JsonValue;
@@ -1649,9 +1789,11 @@ impl<'a> NoctraTui<'a> {
             // Verificar que es un array
             let array = match json_data {
                 JsonValue::Array(arr) => arr,
-                _ => return Err(Box::new(NoctraError::Internal(
-                    "JSON debe ser un array de objetos".into()
-                ))),
+                _ => {
+                    return Err(Box::new(NoctraError::Internal(
+                        "JSON debe ser un array de objetos".into(),
+                    )))
+                }
             };
 
             if array.is_empty() {
@@ -1661,43 +1803,56 @@ impl<'a> NoctraTui<'a> {
             // Extraer columnas del primer objeto
             let first_obj = match &array[0] {
                 JsonValue::Object(obj) => obj,
-                _ => return Err(Box::new(NoctraError::Internal(
-                    "Elementos del array deben ser objetos".into()
-                ))),
+                _ => {
+                    return Err(Box::new(NoctraError::Internal(
+                        "Elementos del array deben ser objetos".into(),
+                    )))
+                }
             };
 
             let columns: Vec<String> = first_obj.keys().cloned().collect();
 
             if columns.is_empty() {
-                return Err(Box::new(NoctraError::Internal("No se encontraron columnas en JSON".into())));
+                return Err(Box::new(NoctraError::Internal(
+                    "No se encontraron columnas en JSON".into(),
+                )));
             }
 
             // Inferir tipos de datos del primer objeto
-            let column_types: Vec<(&str, &str)> = columns.iter().map(|col| {
-                let value = &first_obj[col];
-                let sql_type = match value {
-                    JsonValue::Number(n) => {
-                        if n.is_i64() {
-                            "INTEGER"
-                        } else {
-                            "REAL"
+            let column_types: Vec<(&str, &str)> = columns
+                .iter()
+                .map(|col| {
+                    let value = &first_obj[col];
+                    let sql_type = match value {
+                        JsonValue::Number(n) => {
+                            if n.is_i64() {
+                                "INTEGER"
+                            } else {
+                                "REAL"
+                            }
                         }
-                    }
-                    JsonValue::Bool(_) => "INTEGER", // SQLite usa INTEGER para booleanos
-                    JsonValue::String(_) => "TEXT",
-                    JsonValue::Null => "TEXT", // Default para NULL
-                    _ => "TEXT", // Arrays y objects como TEXT (JSON string)
-                };
-                (col.as_str(), sql_type)
-            }).collect();
+                        JsonValue::Bool(_) => "INTEGER", // SQLite usa INTEGER para booleanos
+                        JsonValue::String(_) => "TEXT",
+                        JsonValue::Null => "TEXT", // Default para NULL
+                        _ => "TEXT",               // Arrays y objects como TEXT (JSON string)
+                    };
+                    (col.as_str(), sql_type)
+                })
+                .collect();
 
             // Crear tabla en SQLite
-            let column_defs: Vec<String> = column_types.iter()
+            let column_defs: Vec<String> = column_types
+                .iter()
                 .map(|(name, typ)| format!("{} {}", name, typ))
                 .collect();
-            let create_sql = format!("CREATE TABLE IF NOT EXISTS {} ({})", table, column_defs.join(", "));
+            let create_sql = format!(
+                "CREATE TABLE IF NOT EXISTS {} ({})",
+                table,
+                column_defs.join(", ")
+            );
 
-            self.executor.execute_sql(&self.session, &create_sql)
+            self.executor
+                .execute_sql(&self.session, &create_sql)
                 .map_err(|e| NoctraError::Internal(format!("Error creando tabla: {}", e)))?;
 
             // Insertar datos
@@ -1713,21 +1868,27 @@ impl<'a> NoctraTui<'a> {
                 };
 
                 // Extraer valores en orden de columnas
-                let values: Vec<String> = columns.iter().map(|col| {
-                    let value = obj.get(col).unwrap_or(&JsonValue::Null);
-                    match value {
-                        JsonValue::String(s) => format!("'{}'", s.replace('\'', "''")),
-                        JsonValue::Number(n) => n.to_string(),
-                        JsonValue::Bool(b) => if *b { "1" } else { "0" }.to_string(),
-                        JsonValue::Null => "NULL".to_string(),
-                        JsonValue::Array(_) | JsonValue::Object(_) => {
-                            // Serializar a JSON string
-                            format!("'{}'", serde_json::to_string(value)
-                                .unwrap_or_default()
-                                .replace('\'', "''"))
+                let values: Vec<String> = columns
+                    .iter()
+                    .map(|col| {
+                        let value = obj.get(col).unwrap_or(&JsonValue::Null);
+                        match value {
+                            JsonValue::String(s) => format!("'{}'", s.replace('\'', "''")),
+                            JsonValue::Number(n) => n.to_string(),
+                            JsonValue::Bool(b) => if *b { "1" } else { "0" }.to_string(),
+                            JsonValue::Null => "NULL".to_string(),
+                            JsonValue::Array(_) | JsonValue::Object(_) => {
+                                // Serializar a JSON string
+                                format!(
+                                    "'{}'",
+                                    serde_json::to_string(value)
+                                        .unwrap_or_default()
+                                        .replace('\'', "''")
+                                )
+                            }
                         }
-                    }
-                }).collect();
+                    })
+                    .collect();
 
                 // Construir INSERT con valores
                 let insert = format!("INSERT INTO {} VALUES ({})", table, values.join(", "));
@@ -1735,7 +1896,10 @@ impl<'a> NoctraTui<'a> {
                 rows_imported += 1;
             }
 
-            self.show_info_dialog(&format!("✅ Importadas {} filas desde '{}' a tabla '{}'", rows_imported, file, table));
+            self.show_info_dialog(&format!(
+                "✅ Importadas {} filas desde '{}' a tabla '{}'",
+                rows_imported, file, table
+            ));
         }
 
         Ok(())
@@ -1743,7 +1907,13 @@ impl<'a> NoctraTui<'a> {
 
     /// Manejar comando EXPORT
     /// Sintaxis: EXPORT table TO 'file.csv' FORMAT CSV OPTIONS (delimiter=',', header=true)
-    fn handle_export(&mut self, query: &str, file: &str, format: &noctra_parser::ExportFormat, options: &HashMap<String, String>) -> Result<(), Box<dyn std::error::Error>> {
+    fn handle_export(
+        &mut self,
+        query: &str,
+        file: &str,
+        format: &noctra_parser::ExportFormat,
+        options: &HashMap<String, String>,
+    ) -> Result<(), Box<dyn std::error::Error>> {
         use std::fs::File;
         use std::io::Write;
 
@@ -1771,34 +1941,36 @@ impl<'a> NoctraTui<'a> {
 
         match format {
             noctra_parser::ExportFormat::Csv => {
-                let delimiter = options.get("delimiter")
+                let delimiter = options
+                    .get("delimiter")
                     .and_then(|d| d.chars().next())
                     .unwrap_or(',');
-                let has_header = options.get("header")
-                    .map(|h| h == "true")
-                    .unwrap_or(true);
+                let has_header = options.get("header").map(|h| h == "true").unwrap_or(true);
 
                 let mut file_handle = File::create(file)
                     .map_err(|e| NoctraError::Internal(format!("Error creando archivo: {}", e)))?;
 
                 // Escribir header si está habilitado
                 if has_header {
-                    let header_names: Vec<String> = result.columns.iter()
-                        .map(|col| col.name.clone())
-                        .collect();
+                    let header_names: Vec<String> =
+                        result.columns.iter().map(|col| col.name.clone()).collect();
                     let header_line = header_names.join(&delimiter.to_string());
-                    writeln!(file_handle, "{}", header_line)
-                        .map_err(|e| NoctraError::Internal(format!("Error escribiendo header: {}", e)))?;
+                    writeln!(file_handle, "{}", header_line).map_err(|e| {
+                        NoctraError::Internal(format!("Error escribiendo header: {}", e))
+                    })?;
                 }
 
                 // Escribir filas
                 for row in &result.rows {
-                    let row_values: Vec<String> = row.values.iter()
+                    let row_values: Vec<String> = row
+                        .values
+                        .iter()
                         .map(|v| {
                             match v {
                                 noctra_core::Value::Text(s) => {
                                     // Escapar comillas dobles y envolver en comillas si contiene delimitador
-                                    if s.contains(delimiter) || s.contains('"') || s.contains('\n') {
+                                    if s.contains(delimiter) || s.contains('"') || s.contains('\n')
+                                    {
                                         format!("\"{}\"", s.replace('"', "\"\""))
                                     } else {
                                         s.clone()
@@ -1813,11 +1985,16 @@ impl<'a> NoctraTui<'a> {
                         })
                         .collect();
 
-                    writeln!(file_handle, "{}", row_values.join(&delimiter.to_string()))
-                        .map_err(|e| NoctraError::Internal(format!("Error escribiendo fila: {}", e)))?;
+                    writeln!(file_handle, "{}", row_values.join(&delimiter.to_string())).map_err(
+                        |e| NoctraError::Internal(format!("Error escribiendo fila: {}", e)),
+                    )?;
                 }
 
-                self.show_info_dialog(&format!("✅ Exportadas {} filas a '{}'", result.rows.len(), file));
+                self.show_info_dialog(&format!(
+                    "✅ Exportadas {} filas a '{}'",
+                    result.rows.len(),
+                    file
+                ));
             }
             noctra_parser::ExportFormat::Json => {
                 use serde_json::{json, Value as JsonValue};
@@ -1826,7 +2003,9 @@ impl<'a> NoctraTui<'a> {
                     .map_err(|e| NoctraError::Internal(format!("Error creando archivo: {}", e)))?;
 
                 // Convertir ResultSet a JSON array
-                let rows_json: Vec<JsonValue> = result.rows.iter()
+                let rows_json: Vec<JsonValue> = result
+                    .rows
+                    .iter()
                     .map(|row| {
                         let mut obj = serde_json::Map::new();
                         for (i, col) in result.columns.iter().enumerate() {
@@ -1852,15 +2031,24 @@ impl<'a> NoctraTui<'a> {
                     .collect();
 
                 let json_output = json!(rows_json);
-                writeln!(file_handle, "{}", serde_json::to_string_pretty(&json_output)
-                    .map_err(|e| NoctraError::Internal(format!("Error serializando JSON: {}", e)))?)
-                    .map_err(|e| NoctraError::Internal(format!("Error escribiendo JSON: {}", e)))?;
+                writeln!(
+                    file_handle,
+                    "{}",
+                    serde_json::to_string_pretty(&json_output).map_err(|e| {
+                        NoctraError::Internal(format!("Error serializando JSON: {}", e))
+                    })?
+                )
+                .map_err(|e| NoctraError::Internal(format!("Error escribiendo JSON: {}", e)))?;
 
-                self.show_info_dialog(&format!("✅ Exportadas {} filas a '{}'", result.rows.len(), file));
+                self.show_info_dialog(&format!(
+                    "✅ Exportadas {} filas a '{}'",
+                    result.rows.len(),
+                    file
+                ));
             }
             noctra_parser::ExportFormat::Xlsx => {
                 return Err(Box::new(NoctraError::Internal(
-                    "Exportación a XLSX no implementada en M4 (planeado para M5)".into()
+                    "Exportación a XLSX no implementada en M4 (planeado para M5)".into(),
                 )));
             }
         }
@@ -1870,7 +2058,10 @@ impl<'a> NoctraTui<'a> {
 
     /// Manejar comando MAP
     /// Sintaxis: MAP expression1 AS alias1, expression2 AS alias2, ...
-    fn handle_map(&mut self, _expressions: &[noctra_parser::MapExpression]) -> Result<(), Box<dyn std::error::Error>> {
+    fn handle_map(
+        &mut self,
+        _expressions: &[noctra_parser::MapExpression],
+    ) -> Result<(), Box<dyn std::error::Error>> {
         // MAP no implementado completamente en M4 - requiere pipeline de transformación
         // Por ahora, mostrar mensaje informativo
         self.show_info_dialog("⚠️ MAP: Transformaciones declarativas\n\nNo implementado completamente en M4.\nUse SELECT para transformaciones simples.\n\nEjemplo:\nSELECT UPPER(nombre) AS nombre, precio * 1.1 AS precio_nuevo\nFROM productos;");

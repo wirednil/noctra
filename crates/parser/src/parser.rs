@@ -359,7 +359,11 @@ impl RqlParser {
 
     /// Parsear comando SHOW TABLES
     /// Sintaxis: SHOW TABLES [FROM source]
-    fn parse_show_tables_command(&self, line: &str, _line_num: usize) -> ParserResult<RqlStatement> {
+    fn parse_show_tables_command(
+        &self,
+        line: &str,
+        _line_num: usize,
+    ) -> ParserResult<RqlStatement> {
         let upper_line = line.to_uppercase();
         let source = if upper_line.contains(" FROM ") {
             let parts: Vec<&str> = line.splitn(2, " FROM ").collect();
@@ -376,11 +380,7 @@ impl RqlParser {
     }
 
     /// Parsear comando SHOW VARS
-    fn parse_show_vars_command(
-        &self,
-        _line: &str,
-        _line_num: usize,
-    ) -> ParserResult<RqlStatement> {
+    fn parse_show_vars_command(&self, _line: &str, _line_num: usize) -> ParserResult<RqlStatement> {
         Ok(RqlStatement::ShowVars)
     }
 
@@ -557,7 +557,10 @@ impl RqlParser {
             let (expression, alias) = if upper_trimmed.contains(" AS ") {
                 let parts: Vec<&str> = trimmed.splitn(2, " AS ").collect();
                 if parts.len() == 2 {
-                    (parts[0].trim().to_string(), Some(parts[1].trim().to_string()))
+                    (
+                        parts[0].trim().to_string(),
+                        Some(parts[1].trim().to_string()),
+                    )
                 } else {
                     (trimmed.to_string(), None)
                 }
@@ -650,9 +653,10 @@ impl RqlParser {
                         let mut value = trimmed[eq_pos + 1..].trim().to_string();
 
                         // Remover comillas si existen
-                        if (value.starts_with('\'') && value.ends_with('\'')) ||
-                           (value.starts_with('"') && value.ends_with('"')) {
-                            value = value[1..value.len()-1].to_string();
+                        if (value.starts_with('\'') && value.ends_with('\''))
+                            || (value.starts_with('"') && value.ends_with('"'))
+                        {
+                            value = value[1..value.len() - 1].to_string();
                         }
 
                         options.insert(key, value);
@@ -939,18 +943,17 @@ impl RqlProcessor {
                 RqlStatement::UseSource { path, alias, .. } => {
                     // Validar que el path no esté vacío
                     if path.is_empty() {
-                        ast.metadata.warnings.push(
-                            "USE SOURCE: Empty path provided".to_string()
-                        );
+                        ast.metadata
+                            .warnings
+                            .push("USE SOURCE: Empty path provided".to_string());
                     }
 
                     // Validar alias duplicado
                     if let Some(alias_name) = alias {
                         if !source_aliases.insert(alias_name.clone()) {
-                            ast.metadata.warnings.push(format!(
-                                "USE SOURCE: Duplicate alias '{}'",
-                                alias_name
-                            ));
+                            ast.metadata
+                                .warnings
+                                .push(format!("USE SOURCE: Duplicate alias '{}'", alias_name));
                         }
 
                         // Validar que el alias sea un identificador válido
@@ -966,61 +969,58 @@ impl RqlProcessor {
                 RqlStatement::Import { file, table, .. } => {
                     // Validar que el archivo no esté vacío
                     if file.is_empty() {
-                        ast.metadata.warnings.push(
-                            "IMPORT: Empty file path provided".to_string()
-                        );
+                        ast.metadata
+                            .warnings
+                            .push("IMPORT: Empty file path provided".to_string());
                     }
 
                     // Validar que el nombre de tabla sea válido
                     if table.is_empty() || !Self::is_valid_identifier(table) {
-                        ast.metadata.warnings.push(format!(
-                            "IMPORT: Invalid table name '{}'",
-                            table
-                        ));
+                        ast.metadata
+                            .warnings
+                            .push(format!("IMPORT: Invalid table name '{}'", table));
                     }
                 }
 
                 RqlStatement::Export { query, file, .. } => {
                     // Validar que la query no esté vacía
                     if query.is_empty() {
-                        ast.metadata.warnings.push(
-                            "EXPORT: Empty query/table provided".to_string()
-                        );
+                        ast.metadata
+                            .warnings
+                            .push("EXPORT: Empty query/table provided".to_string());
                     }
 
                     // Validar que el archivo no esté vacío
                     if file.is_empty() {
-                        ast.metadata.warnings.push(
-                            "EXPORT: Empty file path provided".to_string()
-                        );
+                        ast.metadata
+                            .warnings
+                            .push("EXPORT: Empty file path provided".to_string());
                     }
                 }
 
                 RqlStatement::Describe { table, .. } => {
                     // Validar que el nombre de tabla sea válido
                     if table.is_empty() || !Self::is_valid_identifier(table) {
-                        ast.metadata.warnings.push(format!(
-                            "DESCRIBE: Invalid table name '{}'",
-                            table
-                        ));
+                        ast.metadata
+                            .warnings
+                            .push(format!("DESCRIBE: Invalid table name '{}'", table));
                     }
                 }
 
                 RqlStatement::Unset { variables } => {
                     // Validar que haya al menos una variable
                     if variables.is_empty() {
-                        ast.metadata.warnings.push(
-                            "UNSET: No variables specified".to_string()
-                        );
+                        ast.metadata
+                            .warnings
+                            .push("UNSET: No variables specified".to_string());
                     }
 
                     // Validar que las variables sean identificadores válidos
                     for var in variables {
                         if !Self::is_valid_identifier(var) {
-                            ast.metadata.warnings.push(format!(
-                                "UNSET: Invalid variable name '{}'",
-                                var
-                            ));
+                            ast.metadata
+                                .warnings
+                                .push(format!("UNSET: Invalid variable name '{}'", var));
                         }
                     }
                 }
@@ -1028,18 +1028,18 @@ impl RqlProcessor {
                 RqlStatement::Map { expressions } => {
                     // Validar que haya al menos una expresión
                     if expressions.is_empty() {
-                        ast.metadata.warnings.push(
-                            "MAP: No expressions provided".to_string()
-                        );
+                        ast.metadata
+                            .warnings
+                            .push("MAP: No expressions provided".to_string());
                     }
                 }
 
                 RqlStatement::Filter { condition } => {
                     // Validar que la condición no esté vacía
                     if condition.trim().is_empty() {
-                        ast.metadata.warnings.push(
-                            "FILTER: Empty condition provided".to_string()
-                        );
+                        ast.metadata
+                            .warnings
+                            .push("FILTER: Empty condition provided".to_string());
                     }
                 }
 

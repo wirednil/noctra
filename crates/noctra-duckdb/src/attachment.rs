@@ -108,7 +108,10 @@ impl AttachmentRegistry {
     /// Returns a vector of SQL ATTACH commands that can be executed
     /// sequentially to restore all registered attachments
     pub fn to_sql_commands(&self) -> Vec<String> {
-        self.attachments.values().map(AttachmentConfig::to_sql).collect()
+        self.attachments
+            .values()
+            .map(AttachmentConfig::to_sql)
+            .collect()
     }
 }
 

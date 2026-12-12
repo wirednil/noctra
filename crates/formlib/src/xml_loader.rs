@@ -44,8 +44,8 @@ use quick_xml::Reader;
 use std::collections::HashMap;
 
 use crate::forms::{
-    ActionType, ContainerType, FieldCopy, FieldType, FieldValidations, Form, FormAction,
-    FormField, InTableConfig, LayoutContainer, LayoutNode, ParamType, SelectOption,
+    ActionType, ContainerType, FieldCopy, FieldType, FieldValidations, Form, FormAction, FormField,
+    InTableConfig, LayoutContainer, LayoutNode, ParamType, SelectOption,
 };
 use crate::loader::{LoadError, LoadResult};
 
@@ -111,12 +111,12 @@ fn parse_form_attrs(attrs: Attributes<'_>, form: &mut Form, source: &str) -> Loa
             .map_err(|e| xml_err(source, &e.to_string()))?
             .to_string();
         match key.as_slice() {
-            b"id"       => form.id = Some(val),
-            b"title"    => form.title = val,
+            b"id" => form.id = Some(val),
+            b"title" => form.title = val,
             b"database" => form.schema = Some(val),
-            b"table"    => form.table = Some(val),
-            b"handler"  => form.handler = Some(val),
-            b"action"   => form.endpoint = Some(val),
+            b"table" => form.table = Some(val),
+            b"handler" => form.handler = Some(val),
+            b"action" => form.endpoint = Some(val),
             _ => {}
         }
     }
@@ -157,8 +157,8 @@ fn parse_form_attributes_block(
         buf.clear();
         match reader.read_event_into(&mut buf) {
             Ok(Event::Start(ref e)) => match e.name().as_ref() {
-                b"messages"       => form.messages = Some(parse_messages(reader, source)?),
-                b"confirm"        => form.confirm = Some(read_text(reader, source)?),
+                b"messages" => form.messages = Some(parse_messages(reader, source)?),
+                b"confirm" => form.confirm = Some(read_text(reader, source)?),
                 b"display-status" => {
                     form.display_status = read_text(reader, source)?.trim() == "true";
                 }
@@ -279,7 +279,11 @@ fn parse_container(
     // Parseo recursivo: los hijos del container son layout_nodes
     let children = parse_layout_children(reader, form, source)?;
 
-    Ok(LayoutContainer { container_type, label, children })
+    Ok(LayoutContainer {
+        container_type,
+        label,
+        children,
+    })
 }
 
 // ---------------------------------------------------------------------------
@@ -328,10 +332,7 @@ fn parse_field_attrs_only(attrs: Attributes<'_>, source: &str) -> LoadResult<(St
 }
 
 /// Lógica central de lectura de atributos de <field>
-fn parse_field_attrs_core(
-    attrs: Attributes<'_>,
-    source: &str,
-) -> LoadResult<(String, FormField)> {
+fn parse_field_attrs_core(attrs: Attributes<'_>, source: &str) -> LoadResult<(String, FormField)> {
     let mut id = String::new();
     let mut label = String::new();
     let mut type_str = "text".to_string();
@@ -349,15 +350,15 @@ fn parse_field_attrs_core(
             .map_err(|e| xml_err(source, &e.to_string()))?
             .to_string();
         match key.as_slice() {
-            b"id"       => id = val,
-            b"label"    => label = val,
-            b"type"     => type_str = val,
-            b"size"     => size = val.parse().ok(),
+            b"id" => id = val,
+            b"label" => label = val,
+            b"type" => type_str = val,
+            b"size" => size = val.parse().ok(),
             b"keyField" => key_field = val == "true",
-            b"help"     => help_ref = Some(val),
-            b"default"  => default = Some(val),
+            b"help" => help_ref = Some(val),
+            b"default" => default = Some(val),
             b"readonly" => readonly = val == "true",
-            b"skip"     => skip = val == "true",
+            b"skip" => skip = val == "true",
             _ => {}
         }
     }
@@ -401,20 +402,18 @@ fn parse_validation(
                 current_tag = Some(e.name().as_ref().to_vec());
             }
             Ok(Event::Text(ref e)) => {
-                let text = e
-                    .unescape()
-                    .map_err(|e| xml_err(source, &e.to_string()))?;
+                let text = e.unescape().map_err(|e| xml_err(source, &e.to_string()))?;
                 let text = text.trim().to_string();
                 if let Some(ref tag) = current_tag {
                     match tag.as_slice() {
-                        b"required"               => required = text == "true",
-                        b"min"                    => v.min = Some(text),
-                        b"max"                    => v.max = Some(text),
+                        b"required" => required = text == "true",
+                        b"min" => v.min = Some(text),
+                        b"max" => v.max = Some(text),
                         b"min_length" | b"minLength" => v.min_length = text.parse().ok(),
                         b"max_length" | b"maxLength" => v.max_length = text.parse().ok(),
-                        b"pattern"                => v.pattern = Some(text),
-                        b"check"                  => v.check = Some(text),
-                        b"message"                => v.check_message = Some(text),
+                        b"pattern" => v.pattern = Some(text),
+                        b"check" => v.check = Some(text),
+                        b"message" => v.check_message = Some(text),
                         _ => {}
                     }
                 }
@@ -486,9 +485,9 @@ fn parse_in_table(
             .map_err(|e| xml_err(source, &e.to_string()))?
             .to_string();
         match k.as_slice() {
-            b"table"   => table = Some(v),
-            b"url"     => url = Some(v),
-            b"key"     => key = v,
+            b"table" => table = Some(v),
+            b"url" => url = Some(v),
+            b"key" => key = v,
             b"display" => display = v,
             _ => {}
         }
@@ -510,7 +509,7 @@ fn parse_in_table(
                         .to_string();
                     match k.as_slice() {
                         b"from" => from = v,
-                        b"to"   => to = v,
+                        b"to" => to = v,
                         _ => {}
                     }
                 }
@@ -523,7 +522,13 @@ fn parse_in_table(
         }
     }
 
-    Ok(InTableConfig { table, url, key, display, copies })
+    Ok(InTableConfig {
+        table,
+        url,
+        key,
+        display,
+        copies,
+    })
 }
 
 // ---------------------------------------------------------------------------
@@ -567,18 +572,20 @@ fn skip_element(
 /// Mapea el atributo type="" de nilix al enum FieldType
 fn parse_nilix_field_type(type_str: &str) -> FieldType {
     match type_str.to_lowercase().as_str() {
-        "text"                  => FieldType::Text,
-        "number"                => FieldType::Number,
-        "int" | "integer"       => FieldType::Int,
-        "float"                 => FieldType::Float,
+        "text" => FieldType::Text,
+        "number" => FieldType::Number,
+        "int" | "integer" => FieldType::Int,
+        "float" => FieldType::Float,
         "bool" | "boolean" | "checkbox" => FieldType::Boolean,
-        "date"                  => FieldType::Date,
-        "datetime" | "timestamp"=> FieldType::DateTime,
-        "email"                 => FieldType::Email,
-        "password"              => FieldType::Password,
-        "textarea"              => FieldType::TextArea { rows: 5 },
-        "select"                => FieldType::Select { options: Vec::new() },
-        _                       => FieldType::Text,
+        "date" => FieldType::Date,
+        "datetime" | "timestamp" => FieldType::DateTime,
+        "email" => FieldType::Email,
+        "password" => FieldType::Password,
+        "textarea" => FieldType::TextArea { rows: 5 },
+        "select" => FieldType::Select {
+            options: Vec::new(),
+        },
+        _ => FieldType::Text,
     }
 }
 

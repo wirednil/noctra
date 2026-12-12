@@ -230,7 +230,10 @@ mod tests {
         assert!(result.is_ok());
 
         // Query the file
-        let result = engine.query("SELECT * FROM test_data WHERE value > 150", &Parameters::new());
+        let result = engine.query(
+            "SELECT * FROM test_data WHERE value > 150",
+            &Parameters::new(),
+        );
         assert!(result.is_ok());
 
         let result = result.unwrap();

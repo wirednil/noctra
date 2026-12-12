@@ -94,11 +94,10 @@ impl Repl {
             .map_err(|e| NoctraError::Internal(format!("Failed to create editor: {}", e)))?;
 
         // Cargar historial si existe
-        let history_path = dirs::home_dir()
-            .map(|mut p| {
-                p.push(".noctra_history");
-                p
-            });
+        let history_path = dirs::home_dir().map(|mut p| {
+            p.push(".noctra_history");
+            p
+        });
 
         if let Some(ref path) = history_path {
             let _ = rl.load_history(path); // Ignorar error si no existe
@@ -272,15 +271,19 @@ impl Repl {
         let result = std::thread::spawn(move || {
             let rt = tokio::runtime::Runtime::new().unwrap();
             let processor = RqlProcessor::new();
-            rt.block_on(async {
-                processor.process(&query_str).await
-            })
-        }).join();
+            rt.block_on(async { processor.process(&query_str).await })
+        })
+        .join();
 
         let ast = match result {
             Ok(r) => r,
-            Err(_) => return Err(NoctraError::Internal("Thread panic during parsing".to_string())),
-        }.map_err(|e| NoctraError::Internal(format!("Parse error: {}", e)))?;
+            Err(_) => {
+                return Err(NoctraError::Internal(
+                    "Thread panic during parsing".to_string(),
+                ))
+            }
+        }
+        .map_err(|e| NoctraError::Internal(format!("Parse error: {}", e)))?;
 
         // Procesar cada statement
         for statement in &ast.statements {
@@ -290,7 +293,11 @@ impl Repl {
                     self.execute_sql_statement(sql)?;
                 }
 
-                RqlStatement::UseSource { path, alias, options } => {
+                RqlStatement::UseSource {
+                    path,
+                    alias,
+                    options,
+                } => {
                     self.handle_use_source(path, alias.as_deref(), options)?;
                 }
 
@@ -310,7 +317,10 @@ impl Repl {
                     self.handle_describe(source.as_deref(), table)?;
                 }
 
-                RqlStatement::Let { variable, expression } => {
+                RqlStatement::Let {
+                    variable,
+                    expression,
+                } => {
                     self.handle_let(variable, expression)?;
                 }
 
@@ -318,11 +328,20 @@ impl Repl {
                     self.handle_unset(variables)?;
                 }
 
-                RqlStatement::Import { file, table, options } => {
+                RqlStatement::Import {
+                    file,
+                    table,
+                    options,
+                } => {
                     self.handle_import(file, table, options)?;
                 }
 
-                RqlStatement::Export { query, file, format, options } => {
+                RqlStatement::Export {
+                    query,
+                    file,
+                    format,
+                    options,
+                } => {
                     self.handle_export(query, file, format, options)?;
                 }
 
@@ -335,7 +354,10 @@ impl Repl {
                 }
 
                 _ => {
-                    println!("⚠️  Comando no implementado aún en REPL: {:?}", statement.statement_type());
+                    println!(
+                        "⚠️  Comando no implementado aún en REPL: {:?}",
+                        statement.statement_type()
+                    );
                 }
             }
         }
@@ -377,17 +399,26 @@ impl Repl {
     }
 
     /// Manejar comando USE SOURCE
-    fn handle_use_source(&mut self, path: &str, alias: Option<&str>, _options: &HashMap<String, String>) -> Result<()> {
+    fn handle_use_source(
+        &mut self,
+        path: &str,
+        alias: Option<&str>,
+        _options: &HashMap<String, String>,
+    ) -> Result<()> {
         // Detectar tipo de fuente por extensión
         if path.ends_with(".csv") || path.ends_with(".json") || path.ends_with(".parquet") {
             let table_name = alias.unwrap_or(path);
 
             #[cfg(debug_assertions)]
-            eprintln!("[DEBUG] Loading file into DuckDB: {} as {}", path, table_name);
+            eprintln!(
+                "[DEBUG] Loading file into DuckDB: {} as {}",
+                path, table_name
+            );
 
             // Buscar si ya existe una fuente DuckDB registrada
             let registry = self.executor.source_registry_mut();
-            let duckdb_source_exists = registry.list_sources()
+            let duckdb_source_exists = registry
+                .list_sources()
                 .iter()
                 .any(|(name, _)| name == "duckdb");
 
@@ -401,10 +432,15 @@ impl Repl {
                     let duckdb_source = source
                         .as_any_mut()
                         .downcast_mut::<noctra_duckdb::DuckDBSource>()
-                        .ok_or_else(|| NoctraError::Internal("Source 'duckdb' is not a DuckDBSource".to_string()))?;
+                        .ok_or_else(|| {
+                            NoctraError::Internal(
+                                "Source 'duckdb' is not a DuckDBSource".to_string(),
+                            )
+                        })?;
 
-                    duckdb_source.register_file(path, table_name)
-                        .map_err(|e| NoctraError::Internal(format!("Error registering file: {}", e)))?;
+                    duckdb_source.register_file(path, table_name).map_err(|e| {
+                        NoctraError::Internal(format!("Error registering file: {}", e))
+                    })?;
 
                     #[cfg(debug_assertions)]
                     eprintln!("[DEBUG] File registered in existing DuckDB instance");
@@ -416,26 +452,34 @@ impl Repl {
                 #[cfg(debug_assertions)]
                 eprintln!("[DEBUG] Creating new DuckDB source");
 
-                let mut duckdb_source = noctra_duckdb::DuckDBSource::new_in_memory()
-                    .map_err(|e| NoctraError::Internal(format!("Error creating DuckDB source: {}", e)))?;
+                let mut duckdb_source =
+                    noctra_duckdb::DuckDBSource::new_in_memory().map_err(|e| {
+                        NoctraError::Internal(format!("Error creating DuckDB source: {}", e))
+                    })?;
 
-                duckdb_source.register_file(path, table_name)
+                duckdb_source
+                    .register_file(path, table_name)
                     .map_err(|e| NoctraError::Internal(format!("Error registering file: {}", e)))?;
 
                 #[cfg(debug_assertions)]
                 eprintln!("[DEBUG] DuckDB source created successfully");
 
                 // Registrar fuente con nombre fijo "duckdb"
-                registry.register("duckdb".to_string(), Box::new(duckdb_source))
-                    .map_err(|e| NoctraError::Internal(format!("Error registering source: {}", e)))?;
+                registry
+                    .register("duckdb".to_string(), Box::new(duckdb_source))
+                    .map_err(|e| {
+                        NoctraError::Internal(format!("Error registering source: {}", e))
+                    })?;
 
                 #[cfg(debug_assertions)]
                 eprintln!("[DEBUG] DuckDB source registered as 'duckdb'");
             }
 
             #[cfg(debug_assertions)]
-            eprintln!("[DEBUG] Active source: {:?}",
-                self.executor.source_registry().active().map(|s| s.name()));
+            eprintln!(
+                "[DEBUG] Active source: {:?}",
+                self.executor.source_registry().active().map(|s| s.name())
+            );
 
             // Success message removed for cleaner output
         } else {
@@ -455,7 +499,12 @@ impl Repl {
         } else {
             println!("Fuentes disponibles:");
             for (alias, source_type) in sources {
-                println!("  • {} ({}) - {}", alias, source_type.type_name(), source_type.display_path());
+                println!(
+                    "  • {} ({}) - {}",
+                    alias,
+                    source_type.type_name(),
+                    source_type.display_path()
+                );
             }
         }
 
@@ -495,7 +544,11 @@ impl Repl {
                             if !tables.is_empty() {
                                 println!("📋 Tablas en '{}':", alias);
                                 for table in tables {
-                                    println!("  • {} ({} columnas)", table.name, table.columns.len());
+                                    println!(
+                                        "  • {} ({} columnas)",
+                                        table.name,
+                                        table.columns.len()
+                                    );
                                 }
                             }
                         }
@@ -559,7 +612,8 @@ impl Repl {
     fn handle_let(&mut self, variable: &str, expression: &str) -> Result<()> {
         // Evaluar la expresión (por ahora, simplemente tomar el valor literal)
         let value = expression.trim_matches('\'').trim_matches('"');
-        self.session.set_variable(variable.to_string(), value.to_string());
+        self.session
+            .set_variable(variable.to_string(), value.to_string());
         println!("✅ Variable '{}' = '{}'", variable, value);
         Ok(())
     }
@@ -575,7 +629,12 @@ impl Repl {
 
     /// Manejar comando IMPORT
     /// Sintaxis: IMPORT 'file.csv' AS table OPTIONS (delimiter=',', header=true)
-    fn handle_import(&mut self, file: &str, table: &str, options: &HashMap<String, String>) -> Result<()> {
+    fn handle_import(
+        &mut self,
+        file: &str,
+        table: &str,
+        options: &HashMap<String, String>,
+    ) -> Result<()> {
         use std::fs::File;
         use std::io::{BufRead, BufReader};
         use std::path::Path;
@@ -591,9 +650,10 @@ impl Repl {
         let is_json = file.ends_with(".json");
 
         if !is_csv && !is_json {
-            return Err(NoctraError::Internal(
-                format!("Formato de archivo no soportado: {} (solo .csv y .json)", file)
-            ));
+            return Err(NoctraError::Internal(format!(
+                "Formato de archivo no soportado: {} (solo .csv y .json)",
+                file
+            )));
         }
 
         // Check file size (max 100MB)
@@ -617,12 +677,11 @@ impl Repl {
 
         if is_csv {
             // Importar CSV
-            let delimiter = options.get("delimiter")
+            let delimiter = options
+                .get("delimiter")
                 .and_then(|d| d.chars().next())
                 .unwrap_or(',');
-            let has_header = options.get("header")
-                .map(|h| h == "true")
-                .unwrap_or(true);
+            let has_header = options.get("header").map(|h| h == "true").unwrap_or(true);
 
             let mut lines = reader.lines();
 
@@ -639,16 +698,22 @@ impl Repl {
                 .collect();
 
             if columns.is_empty() {
-                return Err(NoctraError::Internal("No se encontraron columnas en CSV".into()));
+                return Err(NoctraError::Internal(
+                    "No se encontraron columnas en CSV".into(),
+                ));
             }
 
             // Crear tabla en SQLite
-            let column_defs: Vec<String> = columns.iter()
-                .map(|col| format!("{} TEXT", col))
-                .collect();
-            let create_sql = format!("CREATE TABLE IF NOT EXISTS {} ({})", table, column_defs.join(", "));
+            let column_defs: Vec<String> =
+                columns.iter().map(|col| format!("{} TEXT", col)).collect();
+            let create_sql = format!(
+                "CREATE TABLE IF NOT EXISTS {} ({})",
+                table,
+                column_defs.join(", ")
+            );
 
-            self.executor.execute_sql(&self.session, &create_sql)
+            self.executor
+                .execute_sql(&self.session, &create_sql)
                 .map_err(|e| NoctraError::Internal(format!("Error creando tabla: {}", e)))?;
 
             println!("✅ Tabla '{}' creada con {} columnas", table, columns.len());
@@ -664,7 +729,8 @@ impl Repl {
                     .collect();
 
                 // Construir INSERT con valores literales
-                let values_str = values.iter()
+                let values_str = values
+                    .iter()
                     .map(|v| format!("'{}'", v.replace('\'', "''")))
                     .collect::<Vec<_>>()
                     .join(", ");
@@ -689,7 +755,8 @@ impl Repl {
                 }
 
                 // Construir INSERT con valores literales
-                let values_str = values.iter()
+                let values_str = values
+                    .iter()
                     .map(|v| format!("'{}'", v.replace('\'', "''")))
                     .collect::<Vec<_>>()
                     .join(", ");
@@ -698,7 +765,10 @@ impl Repl {
                 rows_imported += 1;
             }
 
-            println!("✅ Importadas {} filas desde '{}' a tabla '{}'", rows_imported, file, table);
+            println!(
+                "✅ Importadas {} filas desde '{}' a tabla '{}'",
+                rows_imported, file, table
+            );
         } else if is_json {
             // Importar JSON (array de objetos)
             use serde_json::Value as JsonValue;
@@ -714,9 +784,11 @@ impl Repl {
             // Verificar que es un array
             let array = match json_data {
                 JsonValue::Array(arr) => arr,
-                _ => return Err(NoctraError::Internal(
-                    "JSON debe ser un array de objetos".into()
-                )),
+                _ => {
+                    return Err(NoctraError::Internal(
+                        "JSON debe ser un array de objetos".into(),
+                    ))
+                }
             };
 
             if array.is_empty() {
@@ -726,43 +798,56 @@ impl Repl {
             // Extraer columnas del primer objeto
             let first_obj = match &array[0] {
                 JsonValue::Object(obj) => obj,
-                _ => return Err(NoctraError::Internal(
-                    "Elementos del array deben ser objetos".into()
-                )),
+                _ => {
+                    return Err(NoctraError::Internal(
+                        "Elementos del array deben ser objetos".into(),
+                    ))
+                }
             };
 
             let columns: Vec<String> = first_obj.keys().cloned().collect();
 
             if columns.is_empty() {
-                return Err(NoctraError::Internal("No se encontraron columnas en JSON".into()));
+                return Err(NoctraError::Internal(
+                    "No se encontraron columnas en JSON".into(),
+                ));
             }
 
             // Inferir tipos de datos del primer objeto
-            let column_types: Vec<(&str, &str)> = columns.iter().map(|col| {
-                let value = &first_obj[col];
-                let sql_type = match value {
-                    JsonValue::Number(n) => {
-                        if n.is_i64() {
-                            "INTEGER"
-                        } else {
-                            "REAL"
+            let column_types: Vec<(&str, &str)> = columns
+                .iter()
+                .map(|col| {
+                    let value = &first_obj[col];
+                    let sql_type = match value {
+                        JsonValue::Number(n) => {
+                            if n.is_i64() {
+                                "INTEGER"
+                            } else {
+                                "REAL"
+                            }
                         }
-                    }
-                    JsonValue::Bool(_) => "INTEGER", // SQLite usa INTEGER para booleanos
-                    JsonValue::String(_) => "TEXT",
-                    JsonValue::Null => "TEXT", // Default para NULL
-                    _ => "TEXT", // Arrays y objects como TEXT (JSON string)
-                };
-                (col.as_str(), sql_type)
-            }).collect();
+                        JsonValue::Bool(_) => "INTEGER", // SQLite usa INTEGER para booleanos
+                        JsonValue::String(_) => "TEXT",
+                        JsonValue::Null => "TEXT", // Default para NULL
+                        _ => "TEXT",               // Arrays y objects como TEXT (JSON string)
+                    };
+                    (col.as_str(), sql_type)
+                })
+                .collect();
 
             // Crear tabla en SQLite
-            let column_defs: Vec<String> = column_types.iter()
+            let column_defs: Vec<String> = column_types
+                .iter()
                 .map(|(name, typ)| format!("{} {}", name, typ))
                 .collect();
-            let create_sql = format!("CREATE TABLE IF NOT EXISTS {} ({})", table, column_defs.join(", "));
+            let create_sql = format!(
+                "CREATE TABLE IF NOT EXISTS {} ({})",
+                table,
+                column_defs.join(", ")
+            );
 
-            self.executor.execute_sql(&self.session, &create_sql)
+            self.executor
+                .execute_sql(&self.session, &create_sql)
                 .map_err(|e| NoctraError::Internal(format!("Error creando tabla: {}", e)))?;
 
             println!("✅ Tabla '{}' creada con {} columnas", table, columns.len());
@@ -780,21 +865,27 @@ impl Repl {
                 };
 
                 // Extraer valores en orden de columnas
-                let values: Vec<String> = columns.iter().map(|col| {
-                    let value = obj.get(col).unwrap_or(&JsonValue::Null);
-                    match value {
-                        JsonValue::String(s) => format!("'{}'", s.replace('\'', "''")),
-                        JsonValue::Number(n) => n.to_string(),
-                        JsonValue::Bool(b) => if *b { "1" } else { "0" }.to_string(),
-                        JsonValue::Null => "NULL".to_string(),
-                        JsonValue::Array(_) | JsonValue::Object(_) => {
-                            // Serializar a JSON string
-                            format!("'{}'", serde_json::to_string(value)
-                                .unwrap_or_default()
-                                .replace('\'', "''"))
+                let values: Vec<String> = columns
+                    .iter()
+                    .map(|col| {
+                        let value = obj.get(col).unwrap_or(&JsonValue::Null);
+                        match value {
+                            JsonValue::String(s) => format!("'{}'", s.replace('\'', "''")),
+                            JsonValue::Number(n) => n.to_string(),
+                            JsonValue::Bool(b) => if *b { "1" } else { "0" }.to_string(),
+                            JsonValue::Null => "NULL".to_string(),
+                            JsonValue::Array(_) | JsonValue::Object(_) => {
+                                // Serializar a JSON string
+                                format!(
+                                    "'{}'",
+                                    serde_json::to_string(value)
+                                        .unwrap_or_default()
+                                        .replace('\'', "''")
+                                )
+                            }
                         }
-                    }
-                }).collect();
+                    })
+                    .collect();
 
                 // Construir INSERT con valores
                 let insert = format!("INSERT INTO {} VALUES ({})", table, values.join(", "));
@@ -802,7 +893,10 @@ impl Repl {
                 rows_imported += 1;
             }
 
-            println!("✅ Importadas {} filas desde '{}' a tabla '{}'", rows_imported, file, table);
+            println!(
+                "✅ Importadas {} filas desde '{}' a tabla '{}'",
+                rows_imported, file, table
+            );
         }
 
         Ok(())
@@ -810,7 +904,13 @@ impl Repl {
 
     /// Manejar comando EXPORT
     /// Sintaxis: EXPORT table TO 'file.csv' FORMAT CSV OPTIONS (delimiter=',', header=true)
-    fn handle_export(&mut self, query: &str, file: &str, format: &noctra_parser::ExportFormat, options: &HashMap<String, String>) -> Result<()> {
+    fn handle_export(
+        &mut self,
+        query: &str,
+        file: &str,
+        format: &noctra_parser::ExportFormat,
+        options: &HashMap<String, String>,
+    ) -> Result<()> {
         use std::fs::File;
         use std::io::Write;
 
@@ -838,34 +938,36 @@ impl Repl {
 
         match format {
             noctra_parser::ExportFormat::Csv => {
-                let delimiter = options.get("delimiter")
+                let delimiter = options
+                    .get("delimiter")
                     .and_then(|d| d.chars().next())
                     .unwrap_or(',');
-                let has_header = options.get("header")
-                    .map(|h| h == "true")
-                    .unwrap_or(true);
+                let has_header = options.get("header").map(|h| h == "true").unwrap_or(true);
 
                 let mut file_handle = File::create(file)
                     .map_err(|e| NoctraError::Internal(format!("Error creando archivo: {}", e)))?;
 
                 // Escribir header si está habilitado
                 if has_header {
-                    let header_names: Vec<String> = result.columns.iter()
-                        .map(|col| col.name.clone())
-                        .collect();
+                    let header_names: Vec<String> =
+                        result.columns.iter().map(|col| col.name.clone()).collect();
                     let header_line = header_names.join(&delimiter.to_string());
-                    writeln!(file_handle, "{}", header_line)
-                        .map_err(|e| NoctraError::Internal(format!("Error escribiendo header: {}", e)))?;
+                    writeln!(file_handle, "{}", header_line).map_err(|e| {
+                        NoctraError::Internal(format!("Error escribiendo header: {}", e))
+                    })?;
                 }
 
                 // Escribir filas
                 for row in &result.rows {
-                    let row_values: Vec<String> = row.values.iter()
+                    let row_values: Vec<String> = row
+                        .values
+                        .iter()
                         .map(|v| {
                             match v {
                                 noctra_core::Value::Text(s) => {
                                     // Escapar comillas dobles y envolver en comillas si contiene delimitador
-                                    if s.contains(delimiter) || s.contains('"') || s.contains('\n') {
+                                    if s.contains(delimiter) || s.contains('"') || s.contains('\n')
+                                    {
                                         format!("\"{}\"", s.replace('"', "\"\""))
                                     } else {
                                         s.clone()
@@ -880,8 +982,9 @@ impl Repl {
                         })
                         .collect();
 
-                    writeln!(file_handle, "{}", row_values.join(&delimiter.to_string()))
-                        .map_err(|e| NoctraError::Internal(format!("Error escribiendo fila: {}", e)))?;
+                    writeln!(file_handle, "{}", row_values.join(&delimiter.to_string())).map_err(
+                        |e| NoctraError::Internal(format!("Error escribiendo fila: {}", e)),
+                    )?;
                 }
 
                 println!("✅ Exportadas {} filas a '{}'", result.rows.len(), file);
@@ -893,7 +996,9 @@ impl Repl {
                     .map_err(|e| NoctraError::Internal(format!("Error creando archivo: {}", e)))?;
 
                 // Convertir ResultSet a JSON array
-                let rows_json: Vec<JsonValue> = result.rows.iter()
+                let rows_json: Vec<JsonValue> = result
+                    .rows
+                    .iter()
                     .map(|row| {
                         let mut obj = serde_json::Map::new();
                         for (i, col) in result.columns.iter().enumerate() {
@@ -919,9 +1024,14 @@ impl Repl {
                     .collect();
 
                 let json_output = json!(rows_json);
-                writeln!(file_handle, "{}", serde_json::to_string_pretty(&json_output)
-                    .map_err(|e| NoctraError::Internal(format!("Error serializando JSON: {}", e)))?)
-                    .map_err(|e| NoctraError::Internal(format!("Error escribiendo JSON: {}", e)))?;
+                writeln!(
+                    file_handle,
+                    "{}",
+                    serde_json::to_string_pretty(&json_output).map_err(|e| {
+                        NoctraError::Internal(format!("Error serializando JSON: {}", e))
+                    })?
+                )
+                .map_err(|e| NoctraError::Internal(format!("Error escribiendo JSON: {}", e)))?;
 
                 println!("✅ Exportadas {} filas a '{}'", result.rows.len(), file);
             }

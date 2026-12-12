@@ -54,11 +54,7 @@ impl Default for LoaderConfig {
     fn default() -> Self {
         Self {
             base_path: None,
-            supported_extensions: vec![
-                "toml".to_string(),
-                "json".to_string(),
-                "xml".to_string(),
-            ],
+            supported_extensions: vec!["toml".to_string(), "json".to_string(), "xml".to_string()],
             strict_validation: true,
             auto_detect_types: false,
         }
@@ -105,7 +101,7 @@ impl FormLoader {
         match extension {
             "toml" => self.load_from_toml(content, source),
             "json" => self.load_from_json(content, source),
-            "xml"  => crate::xml_loader::load_from_xml(content, source),
+            "xml" => crate::xml_loader::load_from_xml(content, source),
             _ => Err(LoadError::ParseError(
                 source.to_string(),
                 "Formato no soportado. Use TOML, JSON o XML".to_string(),

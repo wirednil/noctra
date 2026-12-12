@@ -26,8 +26,10 @@ impl ExtensionsManager {
         log::info!("Loading DuckDB extension: {}", extension_name);
 
         // Enable auto-install for extensions
-        self.conn.execute("SET autoinstall_known_extensions = true", [])?;
-        self.conn.execute("SET autoload_known_extensions = true", [])?;
+        self.conn
+            .execute("SET autoinstall_known_extensions = true", [])?;
+        self.conn
+            .execute("SET autoload_known_extensions = true", [])?;
 
         let sql = format!("LOAD {}", extension_name);
         self.conn.execute(&sql, [])?;
@@ -51,8 +53,7 @@ impl ExtensionsManager {
     /// Load common extensions for file formats
     pub fn load_common_extensions(&mut self) -> Result<()> {
         let extensions = vec![
-            "parquet",
-            "json",
+            "parquet", "json",
             // Add more extensions as needed
         ];
 

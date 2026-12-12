@@ -59,7 +59,10 @@ impl DuckDBSource {
     }
 
     /// Create a new DuckDB source with persistent database file and custom configuration
-    pub fn new_with_file_with_config<P: AsRef<Path>>(path: P, config: DuckDBConfig) -> Result<Self> {
+    pub fn new_with_file_with_config<P: AsRef<Path>>(
+        path: P,
+        config: DuckDBConfig,
+    ) -> Result<Self> {
         let conn = Connection::open(path)?;
 
         // Apply configuration settings
@@ -107,9 +110,13 @@ impl DuckDBSource {
         };
 
         log::debug!("Registering file: {} -> {}", file_path, sql);
-        let conn = self.conn.lock().map_err(|_| DuckDBError::QueryFailed("Mutex poisoned".to_string()))?;
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|_| DuckDBError::QueryFailed("Mutex poisoned".to_string()))?;
         conn.execute(&sql, [])?;
-        self.registered_files.insert(alias.to_string(), file_path.to_string());
+        self.registered_files
+            .insert(alias.to_string(), file_path.to_string());
         Ok(())
     }
 
@@ -118,7 +125,10 @@ impl DuckDBSource {
     /// The attachment is automatically registered in the attachment registry
     /// and can be restored after restart using `restore_attachments()`
     pub fn attach_sqlite(&mut self, db_path: &str, alias: &str) -> Result<()> {
-        let conn = self.conn.lock().map_err(|_| DuckDBError::QueryFailed("Mutex poisoned".to_string()))?;
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|_| DuckDBError::QueryFailed("Mutex poisoned".to_string()))?;
 
         // Ensure SQLite extension is installed and loaded
         // INSTALL is idempotent - won't fail if already installed
@@ -145,10 +155,17 @@ impl DuckDBSource {
     /// registered database attachments. This is necessary because ATTACH
     /// statements are non-persistent in DuckDB.
     pub fn restore_attachments(&self) -> Result<()> {
-        let conn = self.conn.lock().map_err(|_| DuckDBError::QueryFailed("Mutex poisoned".to_string()))?;
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|_| DuckDBError::QueryFailed("Mutex poisoned".to_string()))?;
 
         // Check if any SQLite attachments exist - if so, ensure extension is loaded
-        let has_sqlite = self.attachments.list().iter().any(|cfg| cfg.db_type == "sqlite");
+        let has_sqlite = self
+            .attachments
+            .list()
+            .iter()
+            .any(|cfg| cfg.db_type == "sqlite");
         if has_sqlite {
             conn.execute("INSTALL sqlite", []).ok(); // Ignore error if already installed
             conn.execute("LOAD sqlite", [])?;
@@ -195,11 +212,15 @@ impl DuckDBSource {
                 duckdb::types::ValueRef::Double(f) => Value::Float(f),
                 duckdb::types::ValueRef::Decimal(_) => {
                     // Convert decimal to float
-                    row.get::<_, f64>(idx).map(Value::Float).unwrap_or(Value::Null)
+                    row.get::<_, f64>(idx)
+                        .map(Value::Float)
+                        .unwrap_or(Value::Null)
                 }
                 duckdb::types::ValueRef::Timestamp(_, _) => {
                     // Convert timestamp to string
-                    row.get::<_, String>(idx).map(Value::Text).unwrap_or(Value::Null)
+                    row.get::<_, String>(idx)
+                        .map(Value::Text)
+                        .unwrap_or(Value::Null)
                 }
                 duckdb::types::ValueRef::Text(s) => {
                     Value::Text(String::from_utf8_lossy(s).to_string())
@@ -213,7 +234,9 @@ impl DuckDBSource {
                     // DuckDB epoch is 1970-01-01
                     use chrono::NaiveDate;
                     let epoch = NaiveDate::from_ymd_opt(1970, 1, 1).unwrap();
-                    if let Some(date) = epoch.checked_add_signed(chrono::Duration::days(days as i64)) {
+                    if let Some(date) =
+                        epoch.checked_add_signed(chrono::Duration::days(days as i64))
+                    {
                         Value::Text(date.format("%Y-%m-%d").to_string())
                     } else {
                         Value::Null
@@ -221,11 +244,15 @@ impl DuckDBSource {
                 }
                 duckdb::types::ValueRef::Time64(_, _) => {
                     // Convert time to string
-                    row.get::<_, String>(idx).map(Value::Text).unwrap_or(Value::Null)
+                    row.get::<_, String>(idx)
+                        .map(Value::Text)
+                        .unwrap_or(Value::Null)
                 }
                 _ => {
                     // For any other type, try to convert to string
-                    row.get::<_, String>(idx).map(Value::Text).unwrap_or(Value::Null)
+                    row.get::<_, String>(idx)
+                        .map(Value::Text)
+                        .unwrap_or(Value::Null)
                 }
             };
 
@@ -237,7 +264,10 @@ impl DuckDBSource {
 
     /// Get table schema from DuckDB information_schema
     fn get_table_schema(&self, table_name: &str) -> Result<Vec<ColumnInfo>> {
-        let conn = self.conn.lock().map_err(|_| DuckDBError::QueryFailed("Mutex poisoned".to_string()))?;
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|_| DuckDBError::QueryFailed("Mutex poisoned".to_string()))?;
 
         // Use information_schema.columns for better compatibility with views
         let sql = format!(
@@ -248,17 +278,22 @@ impl DuckDBSource {
             table_name
         );
 
-        let mut stmt = conn.prepare(&sql).map_err(|e| DuckDBError::QueryFailed(format!("Prepare error: {}", e)))?;
-        let rows = stmt.query_map([], |row| {
-            let name: String = row.get(0)?;
-            let data_type: String = row.get(1)?;
-            let is_nullable: String = row.get(2)?;
-            Ok((name, data_type, is_nullable == "YES"))
-        }).map_err(|e| DuckDBError::QueryFailed(format!("Query map error: {}", e)))?;
+        let mut stmt = conn
+            .prepare(&sql)
+            .map_err(|e| DuckDBError::QueryFailed(format!("Prepare error: {}", e)))?;
+        let rows = stmt
+            .query_map([], |row| {
+                let name: String = row.get(0)?;
+                let data_type: String = row.get(1)?;
+                let is_nullable: String = row.get(2)?;
+                Ok((name, data_type, is_nullable == "YES"))
+            })
+            .map_err(|e| DuckDBError::QueryFailed(format!("Query map error: {}", e)))?;
 
         let mut columns = Vec::new();
         for row_result in rows {
-            let (name, data_type, nullable) = row_result.map_err(|e| DuckDBError::QueryFailed(format!("Row get error: {}", e)))?;
+            let (name, data_type, nullable) = row_result
+                .map_err(|e| DuckDBError::QueryFailed(format!("Row get error: {}", e)))?;
             columns.push(ColumnInfo {
                 name,
                 data_type: data_type.to_uppercase(),
@@ -275,24 +310,32 @@ impl DataSource for DuckDBSource {
     fn query(&self, sql: &str, _parameters: &Parameters) -> noctra_core::error::Result<ResultSet> {
         log::debug!("Executing query: {}", sql);
 
-        let conn = self.conn.lock().map_err(|_| noctra_core::error::NoctraError::Internal("Mutex poisoned".to_string()))?;
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|_| noctra_core::error::NoctraError::Internal("Mutex poisoned".to_string()))?;
 
         // Prepare and execute query (using cached prepared statements for performance)
-        let mut stmt = conn.prepare_cached(sql).map_err(|e| noctra_core::error::NoctraError::Internal(format!("DuckDB prepare error: {}", e)))?;
-        let mut rows_result = stmt
-            .query([])
-            .map_err(|e| noctra_core::error::NoctraError::Internal(format!("DuckDB query error: {}", e)))?;
+        let mut stmt = conn.prepare_cached(sql).map_err(|e| {
+            noctra_core::error::NoctraError::Internal(format!("DuckDB prepare error: {}", e))
+        })?;
+        let mut rows_result = stmt.query([]).map_err(|e| {
+            noctra_core::error::NoctraError::Internal(format!("DuckDB query error: {}", e))
+        })?;
 
         // Get column metadata from first row (if exists)
         let mut columns: Vec<Column> = Vec::new();
         let mut rows: Vec<NoctraRow> = Vec::new();
 
-        if let Some(row) = rows_result.next().map_err(|e| noctra_core::error::NoctraError::Internal(format!("DuckDB row error: {}", e)))? {
+        if let Some(row) = rows_result.next().map_err(|e| {
+            noctra_core::error::NoctraError::Internal(format!("DuckDB row error: {}", e))
+        })? {
             // Extract column names from the statement after query execution
             let column_count = row.as_ref().column_count();
             for idx in 0..column_count {
-                let name = row.as_ref().column_name(idx)
-                    .map_err(|e| noctra_core::error::NoctraError::Internal(format!("Column name error: {}", e)))?;
+                let name = row.as_ref().column_name(idx).map_err(|e| {
+                    noctra_core::error::NoctraError::Internal(format!("Column name error: {}", e))
+                })?;
                 columns.push(Column {
                     name: name.to_string(),
                     data_type: "UNKNOWN".to_string(),
@@ -301,13 +344,20 @@ impl DataSource for DuckDBSource {
             }
 
             // Convert first row
-            rows.push(self.duckdb_row_to_noctra_row(&row, &columns)
-                .map_err(|e| noctra_core::error::NoctraError::Internal(format!("Row conversion error: {}", e)))?);
+            rows.push(self.duckdb_row_to_noctra_row(&row, &columns).map_err(|e| {
+                noctra_core::error::NoctraError::Internal(format!("Row conversion error: {}", e))
+            })?);
 
             // Process remaining rows
-            while let Some(row) = rows_result.next().map_err(|e| noctra_core::error::NoctraError::Internal(format!("DuckDB row error: {}", e)))? {
-                rows.push(self.duckdb_row_to_noctra_row(&row, &columns)
-                    .map_err(|e| noctra_core::error::NoctraError::Internal(format!("Row conversion error: {}", e)))?);
+            while let Some(row) = rows_result.next().map_err(|e| {
+                noctra_core::error::NoctraError::Internal(format!("DuckDB row error: {}", e))
+            })? {
+                rows.push(self.duckdb_row_to_noctra_row(&row, &columns).map_err(|e| {
+                    noctra_core::error::NoctraError::Internal(format!(
+                        "Row conversion error: {}",
+                        e
+                    ))
+                })?);
             }
         }
 
@@ -394,7 +444,9 @@ mod tests {
         temp_file.flush().unwrap();
 
         let mut source = DuckDBSource::new_in_memory().unwrap();
-        source.register_file(temp_file.path().to_str().unwrap(), "test_table").unwrap();
+        source
+            .register_file(temp_file.path().to_str().unwrap(), "test_table")
+            .unwrap();
 
         assert!(source.registered_files().contains_key("test_table"));
     }
@@ -408,9 +460,13 @@ mod tests {
         temp_file.flush().unwrap();
 
         let mut source = DuckDBSource::new_in_memory().unwrap();
-        source.register_file(temp_file.path().to_str().unwrap(), "people").unwrap();
+        source
+            .register_file(temp_file.path().to_str().unwrap(), "people")
+            .unwrap();
 
-        let result = source.query("SELECT * FROM people", &Parameters::new()).unwrap();
+        let result = source
+            .query("SELECT * FROM people", &Parameters::new())
+            .unwrap();
         assert_eq!(result.rows.len(), 2);
         assert_eq!(result.columns.len(), 2);
         assert_eq!(result.columns[0].name, "name");
@@ -425,7 +481,9 @@ mod tests {
         temp_file.flush().unwrap();
 
         let mut source = DuckDBSource::new_in_memory().unwrap();
-        source.register_file(temp_file.path().to_str().unwrap(), "users").unwrap();
+        source
+            .register_file(temp_file.path().to_str().unwrap(), "users")
+            .unwrap();
 
         let schema = source.schema().unwrap();
         // Schema should contain the registered table
@@ -441,13 +499,21 @@ mod tests {
     #[test]
     fn test_json_support() {
         let mut temp_file = tempfile::Builder::new().suffix(".json").tempfile().unwrap();
-        writeln!(temp_file, r#"[{{"name": "Alice", "age": 30}}, {{"name": "Bob", "age": 25}}]"#).unwrap();
+        writeln!(
+            temp_file,
+            r#"[{{"name": "Alice", "age": 30}}, {{"name": "Bob", "age": 25}}]"#
+        )
+        .unwrap();
         temp_file.flush().unwrap();
 
         let mut source = DuckDBSource::new_in_memory().unwrap();
-        source.register_file(temp_file.path().to_str().unwrap(), "people").unwrap();
+        source
+            .register_file(temp_file.path().to_str().unwrap(), "people")
+            .unwrap();
 
-        let result = source.query("SELECT * FROM people", &Parameters::new()).unwrap();
+        let result = source
+            .query("SELECT * FROM people", &Parameters::new())
+            .unwrap();
         assert_eq!(result.rows.len(), 2);
         assert_eq!(result.columns.len(), 2);
     }
@@ -510,7 +576,10 @@ mod tests {
         assert_eq!(source.config().memory_limit, Some("8GB".to_string()));
 
         // Verify config was applied (query DuckDB settings)
-        let result = source.query("SELECT current_setting('threads') as threads", &Parameters::new());
+        let result = source.query(
+            "SELECT current_setting('threads') as threads",
+            &Parameters::new(),
+        );
         assert!(result.is_ok());
         let result = result.unwrap();
         assert_eq!(result.rows.len(), 1);
@@ -583,4 +652,4 @@ mod tests {
         // Note: Actual restore_attachments() execution would require
         // SQLite extension download from internet, so we only test the SQL generation
     }
-}
+}
