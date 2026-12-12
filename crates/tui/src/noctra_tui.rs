@@ -232,7 +232,10 @@ impl<'a> NoctraTui<'a> {
     }
 
     /// Renderizar la interfaz completa (método estático)
-    #[allow(clippy::too_many_arguments)]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "se llama dentro de terminal.draw, que ya toma &mut self.terminal: recibe el estado desglosado"
+    )]
     fn render_frame(
         frame: &mut Frame,
         mode: UiMode,
@@ -317,7 +320,10 @@ impl<'a> NoctraTui<'a> {
     }
 
     /// Renderizar área de trabajo (cambia según el modo)
-    #[allow(clippy::too_many_arguments)]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "se llama desde render_frame, con el mismo estado desglosado"
+    )]
     fn render_workspace(
         frame: &mut Frame,
         area: Rect,

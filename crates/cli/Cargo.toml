@@ -58,3 +58,5 @@ crate-type = ["rlib", "cdylib"]
 
 [package.metadata.docs.rs]
 all-features = true
+[lints]
+workspace = true

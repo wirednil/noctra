@@ -32,3 +32,34 @@ fn duckdb_is_not_bundled() {
     }
     assert!(errors.is_empty(), "\n{}\n", errors.join("\n"));
 }
+
+/// Los lints del workspace (`#[expect]` con reason, nunca `#[allow]`) solo
+/// aplican a los crates que los heredan con `[lints] workspace = true`.
+#[test]
+fn members_inherit_workspace_lints() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let workspace = fs::read_to_string(root.join("Cargo.toml")).unwrap();
+    let members: Vec<&str> = workspace
+        .lines()
+        .map(str::trim)
+        .filter(|l| l.starts_with("\"crates/"))
+        .map(|l| l.trim_end_matches(',').trim_matches('"'))
+        .collect();
+    assert!(
+        !members.is_empty(),
+        "no se encontraron members en Cargo.toml"
+    );
+
+    let missing: Vec<&str> = members
+        .iter()
+        .copied()
+        .filter(|m| {
+            let manifest = fs::read_to_string(root.join(m).join("Cargo.toml")).unwrap();
+            !manifest.contains("[lints]\nworkspace = true")
+        })
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "estos crates no heredan los lints del workspace; agregá `[lints]\\nworkspace = true` a su Cargo.toml: {missing:?}"
+    );
+}

@@ -13,7 +13,10 @@ use std::time::Instant;
 #[derive(Debug, Clone)]
 pub struct RqlParser {
     /// Configuración del parser
-    #[allow(dead_code)]
+    #[expect(
+        dead_code,
+        reason = "se guarda la config del parser pero todavía nada la lee"
+    )]
     config: ParserConfig,
 }
 
@@ -868,7 +871,10 @@ impl Default for RqlParser {
 #[derive(Debug)]
 pub struct RqlProcessor {
     parser: RqlParser,
-    #[allow(dead_code)]
+    #[expect(
+        dead_code,
+        reason = "el procesador de templates aún no está conectado al flujo de RqlProcessor"
+    )]
     template_processor: TemplateProcessor,
 }
 
@@ -1079,7 +1085,10 @@ impl RqlProcessor {
 /// Procesador de templates simple
 #[derive(Debug, Clone)]
 pub struct TemplateProcessor {
-    #[allow(dead_code)]
+    #[expect(
+        dead_code,
+        reason = "se guarda la config de templates pero todavía nada la lee"
+    )]
     config: TemplateConfig,
 }
 

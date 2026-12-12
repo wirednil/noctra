@@ -350,7 +350,10 @@ impl NoctraApp {
     }
 
     /// Ejecutar comando específico
-    #[allow(dead_code)]
+    #[expect(
+        dead_code,
+        reason = "sin callers: NoctraApp::run despacha los subcomandos por otro camino"
+    )]
     async fn run_command(
         self,
         command: NoctraSubcommand,

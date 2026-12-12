@@ -68,3 +68,8 @@ async-trait = "0.1"
 # Data structures
 uuid = { version = "1.0", features = ["v4", "serde"] }
 regex = "1.10"
+# Excepciones a lints: `#[expect(lint, reason = "...")]`, nunca `#[allow]`.
+# Un expect que deja de cumplirse falla el build, así las excepciones vencen solas.
+[workspace.lints.clippy]
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"
