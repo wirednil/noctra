@@ -606,7 +606,7 @@ impl NoctraApp {
                         noctra_formlib::FieldType::DateTime => "2025-11-08 14:30:00".to_string(),
                         noctra_formlib::FieldType::Password => "password123".to_string(),
                         noctra_formlib::FieldType::Select { ref options } => {
-                            options.first().cloned().unwrap_or_default()
+                            options.first().map(|o| o.value.clone()).unwrap_or_default()
                         }
                         _ => String::new(),
                     };

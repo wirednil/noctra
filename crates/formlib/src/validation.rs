@@ -173,7 +173,7 @@ impl FormValidator {
             }
 
             FieldType::Select { options } => {
-                if options.contains(&value.to_string()) {
+                if options.iter().any(|o| o.value == value) {
                     Ok(())
                 } else {
                     Err(ValidationError::ValueNotAllowed(
@@ -186,7 +186,7 @@ impl FormValidator {
             FieldType::MultiSelect { options, .. } => {
                 let values: Vec<&str> = value.split(',').map(|s| s.trim()).collect();
                 for val in values {
-                    if !options.contains(&val.to_string()) {
+                    if !options.iter().any(|o| o.value == val) {
                         return Err(ValidationError::ValueNotAllowed(
                             val.to_string(),
                             field.label.clone(),

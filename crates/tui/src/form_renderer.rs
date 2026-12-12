@@ -508,9 +508,7 @@ mod tests {
                 label: "Name".to_string(),
                 field_type: FieldType::Text,
                 required: true,
-                width: None,
-                default: None,
-                validations: None,
+                ..Default::default()
             },
         );
         fields.insert(
@@ -518,10 +516,7 @@ mod tests {
             FormField {
                 label: "Email".to_string(),
                 field_type: FieldType::Email,
-                required: false,
-                width: None,
-                default: None,
-                validations: None,
+                ..Default::default()
             },
         );
 
@@ -533,6 +528,7 @@ mod tests {
             actions: HashMap::new(),
             ui_config: None,
             pagination: None,
+            ..Default::default()
         }
     }
 
