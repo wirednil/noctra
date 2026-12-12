@@ -2,6 +2,7 @@
 name = "noctra-duckdb"
 version = "0.6.0"
 edition = "2021"
+rust-version.workspace = true
 
 [dependencies]
 # La versión del crate fija la de libduckdb: ver duckdb-lib-version.

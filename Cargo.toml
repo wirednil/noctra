@@ -17,6 +17,10 @@ exclude = [
 ]
 resolver = "2"
 
+[workspace.package]
+# Piso real: el crate duckdb fijado en crates/noctra-duckdb exige 1.88.
+rust-version = "1.88"
+
 [profile.release]
 opt-level = 3
 debug = false

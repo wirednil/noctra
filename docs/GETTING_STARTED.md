@@ -19,7 +19,7 @@ Bienvenido a **Noctra**, el entorno SQL interactivo moderno implementado en Rust
 
 ### Prerrequisitos
 
-- **Rust**: Versión 1.70 o superior
+- **Rust**: Versión 1.88 o superior
 - **Terminal**: Compatible con ncurses (Linux, macOS, Windows con WSL)
 - **SQLite**: Para el backend por defecto
 - **Git**: Para clonar el repository
@@ -29,7 +29,7 @@ Bienvenido a **Noctra**, el entorno SQL interactivo moderno implementado en Rust
 ```bash
 # Verificar Rust
 rustc --version
-# Debe mostrar: rustc 1.70.0 (ec8a8a0ca 2023-01-25) o superior
+# Debe mostrar: rustc 1.88.0 o superior
 
 # Verificar Cargo
 cargo --version
