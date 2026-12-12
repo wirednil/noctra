@@ -1194,7 +1194,7 @@ See `docs/MIGRATION_M6_TO_M7.md`
 
 ### Noctra Docs
 
-- [M6_IMPLEMENTATION_PLAN.md](M6_IMPLEMENTATION_PLAN.md) - Pre-requisito
+- [M6_IMPLEMENTATION_PLAN.md](archive/M6_IMPLEMENTATION_PLAN.md) - Pre-requisito
 - [PROJECT_STATUS.md](PROJECT_STATUS.md)
 - [DESIGN.md](DESIGN.md)
 

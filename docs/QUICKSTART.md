@@ -351,7 +351,7 @@ use '/home/user/data/archivo.csv' as data;
 
 - **Demo Programático**: `cargo run --example hybrid_demo -p noctra-duckdb`
 - **Tests de Integración**: `cargo test -p noctra-duckdb --test integration_hybrid`
-- **Documentación Completa**: `docs/M6_PHASE2_STATUS.md`
+- **Documentación Completa**: `docs/archive/M6_PHASE2_STATUS.md`
 - **README noctra-duckdb**: `crates/noctra-duckdb/README.md`
 
 ## 🎉 Siguientes Pasos

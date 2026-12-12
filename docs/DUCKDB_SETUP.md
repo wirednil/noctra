@@ -8,35 +8,25 @@ Usar la biblioteca DuckDB precompilada (`libduckdb.so`) en lugar de la feature `
 
 ## 📦 Instalación de DuckDB Precompilado
 
-### 1. Descargar DuckDB v1.1.0
+### 1. Instalar libduckdb
+
+La versión la fija `crates/noctra-duckdb/duckdb-lib-version`, que acompaña al crate `duckdb`
+fijado en `crates/noctra-duckdb/Cargo.toml`. El script descarga esa versión:
 
 ```bash
-cd /tmp
-wget https://github.com/duckdb/duckdb/releases/download/v1.1.0/libduckdb-linux-amd64.zip
-unzip libduckdb-linux-amd64.zip
+sudo install -d -o "$USER" /opt/duckdb
+scripts/install-duckdb.sh /opt/duckdb
 ```
 
-Esto descarga:
-- `libduckdb.so` - Biblioteca compartida (55MB)
-- `duckdb.h` - Header C (149KB)
-- `duckdb.hpp` - Header C++ (1.3MB)
-
-### 2. Instalar en /opt/duckdb
+### 2. Verificar
 
 ```bash
-sudo mkdir -p /opt/duckdb
-sudo cp libduckdb.so duckdb.h duckdb.hpp /opt/duckdb/
-sudo chmod 644 /opt/duckdb/*
+source duckdb.env
+./init.sh
 ```
 
-**Verificación:**
-```bash
-ls -lh /opt/duckdb/
-# Debe mostrar:
-# -rw-r--r-- duckdb.h      (149K)
-# -rw-r--r-- duckdb.hpp    (1.3M)
-# -rwxr-xr-x libduckdb.so  (55M)
-```
+`init.sh` verifica toolchain, rustfmt, clippy, versión de libduckdb y `LD_LIBRARY_PATH`, y dice qué
+instalar si falta algo. El build de `noctra-duckdb` hace el mismo chequeo de libduckdb antes de enlazar.
 
 ### 3. Configurar Variables de Entorno
 
@@ -51,15 +41,7 @@ Esto configura las variables para la sesión actual.
 #### Opción B: Agregar a ~/.bashrc (permanente)
 
 ```bash
-cat >> ~/.bashrc << 'EOF'
-
-# DuckDB precompilado (Rust)
-export DUCKDB_LIB_DIR=/opt/duckdb
-export DUCKDB_INCLUDE_DIR=/opt/duckdb
-export LD_LIBRARY_PATH=/opt/duckdb:$LD_LIBRARY_PATH
-EOF
-
-source ~/.bashrc
+echo "source $PWD/duckdb.env" >> ~/.bashrc
 ```
 
 #### Opción C: Usar direnv (recomendado para proyectos)
@@ -73,21 +55,6 @@ brew install direnv      # macOS
 
 # El proyecto ya tiene .envrc configurado
 direnv allow
-```
-
-## 🔧 Configuración de Cargo.toml
-
-El `crates/noctra-duckdb/Cargo.toml` ya está configurado para usar DuckDB dinámico:
-
-```toml
-[dependencies]
-duckdb = { version = "1.1", default-features = false }
-```
-
-**NO usar:**
-```toml
-# ❌ Esto recompila DuckDB desde fuente (lento)
-duckdb = { version = "1.1", features = ["bundled"] }
 ```
 
 ## 🏗️ Compilar y Testear
@@ -109,10 +76,6 @@ cargo build -p noctra-duckdb
 ```bash
 source duckdb.env
 cargo test -p noctra-duckdb
-
-# Todos los tests deben pasar:
-# ✓ 8 unit tests
-# ✓ 1 doctest
 ```
 
 ## 📊 Comparación de Performance
@@ -159,7 +122,7 @@ cargo test -p noctra-duckdb -- --test-threads=1
 
 - [DuckDB Releases](https://github.com/duckdb/duckdb/releases)
 - [duckdb-rs Documentation](https://docs.rs/duckdb/latest/duckdb/)
-- [Noctra M6 Implementation Plan](M6_IMPLEMENTATION_PLAN_v2.md)
+- [Noctra M6 Implementation Plan](archive/M6_IMPLEMENTATION_PLAN_v2.md)
 
 ## 🎯 Siguiente Paso
 

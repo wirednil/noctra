@@ -105,98 +105,11 @@ Departamento: [SALES▼]
 
 ## 📋 Estado del Proyecto
 
-**Versión Actual:** 0.1.0
-**Progreso:** M1 ✅ | M2 ✅ | M3 ✅ | M4 📋 | M5 📋
-
-| Milestone | Estado | Progreso |
-|-----------|--------|----------|
-| **M0: Foundation** | ✅ Completado | 100% |
-| **M1: Core + Parser** | ✅ Completado | 100% |
-| **M2: Forms + TUI** | ✅ Completado | 100% |
-| **M3: Backend Integration** | ✅ Completado | 100% |
-| **M4: Advanced Features** | 📋 Planificado | 0% |
-| **M5: Production Ready** | 📋 Planificado | 0% |
-
-### ✅ Funcionalidad Actual
-
-- **Core Runtime**: Executor SQL con SQLite (in-memory y file-based)
-- **RQL Parser**: SQL extendido con parámetros y templates
-- **TUI Completo**: Interfaz Ratatui con 3 modos (Command/Result/Dialog)
-- **Formularios FDL2**: Sistema declarativo de formularios en TOML
-- **Backend Integration**: TUI ejecuta SQL real (no simulado)
-- **CLI**: REPL interactivo y comandos batch
-
-### 🎯 Próximos Pasos
-
-Ver [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) para detalles completos del roadmap y próximos milestones.
-
-## 🧪 Testing
-
-```bash
-# Ejecutar todos los tests
-cargo test --workspace
-
-# Tests unitarios
-cargo test --lib
-
-# Tests de integración
-cargo test --test integration
-
-# Coverage
-cargo install cargo-tarpaulin
-cargo tarpaulin --workspace --out html
-```
-
+Ver [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md).
 
 ## 🔧 Development
 
-### Estructura del Proyecto
-
-```
-noctra/
-├── Cargo.toml                 # Workspace root
-├── README.md                  # Este archivo
-├── .github/
-│   └── workflows/
-│       └── ci.yml             # CI pipeline
-├── crates/
-│   ├── core/                  # ✅ Runtime principal (Executor, Session, Backend)
-│   ├── parser/                # ✅ Parser RQL/SQL
-│   ├── cli/                   # ✅ CLI/REPL + TUI launcher
-│   ├── tui/                   # ✅ TUI + NWM con backend integration
-│   ├── srv/                   # 📋 Daemon (Milestone 5)
-│   ├── formlib/               # ✅ Formularios FDL2
-│   └── ffi/                   # ✅ C bindings
-├── docs/                      # 📚 Documentación completa
-│   ├── PROJECT_STATUS.md      # Estado actual y progreso
-│   ├── DESIGN.md              # Arquitectura técnica
-│   ├── ROADMAP.md             # Timeline de desarrollo
-│   ├── GETTING_STARTED.md     # Guía de inicio
-│   ├── RQL-EXTENSIONS.md      # Referencia RQL
-│   ├── FDL2-SPEC.md           # Especificación de formularios
-│   ├── FORMS.md               # Documentación de formularios
-│   ├── API-REFERENCE.md       # API reference
-│   ├── CONTRIBUTING.md        # Guía para contribuir
-│   └── archive/               # Documentos históricos
-├── examples/                  # Ejemplos de uso
-│   ├── forms/                 # Formularios TOML
-│   └── scripts/               # Scripts RQL
-└── tests/                     # Test suite
-```
-
-### Contribución
-
-1. Fork del repository
-2. Crear feature branch: `git checkout -b feature/nueva-feature`
-3. Commit cambios: `git commit -am 'Agregar nueva feature'`
-4. Push al branch: `git push origin feature/nueva-feature`
-5. Crear Pull Request
-
-### Convenciones de Código
-
-- **Format**: `cargo fmt --all`
-- **Lint**: `cargo clippy --all-targets --all-features -- -D warnings`
-- **Commits**: Conventional Commits (`feat:`, `fix:`, `docs:`, etc.)
+Ver [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md).
 
 ## 🔧 Integraciones y Extensiones
 
@@ -204,12 +117,12 @@ Noctra proporciona herramientas para integración con sistemas existentes:
 
 ```bash
 # Cargar scripts externos
-$ noctra --batch scripts/consultas.rql
+$ noctra batch scripts/consultas.rql
 Processing: consultas.rql
 ✓ Executed successfully
 
 # Usar formularios personalizados
-$ noctra form examples/empleados.toml
+$ noctra form exec examples/empleados.toml
 [Form: Consulta de Empleados]
 Nro. Legajo: [          ]
 ```
@@ -218,8 +131,8 @@ Nro. Legajo: [          ]
 
 Dual licensed under either:
 
-- MIT License ([LICENSE-MIT](LICENSE-MIT) or http://opensource.org/licenses/MIT)
-- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE) or http://www.apache.org/licenses/LICENSE-2.0)
+- MIT License (http://opensource.org/licenses/MIT)
+- Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
 
 ## 🙏 Créditos
 

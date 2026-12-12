@@ -75,6 +75,9 @@ jobs:
       
     - name: Run doc tests
       run: cargo test --workspace --doc
+
+    - name: Check docs (links and CLI examples)
+      run: cargo test -p noctra-cli --no-fail-fast --test docs --test workspace_rules
       
     - name: Build release
       run: cargo build --workspace --release
@@ -204,6 +207,18 @@ jobs:
         name: noctra-binaries-${{ github.sha }}
         path: target/release/noctra
         retention-days: 7
+
+  commits:
+    name: Commit Messages
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - name: Check Conventional Commits
+      run: scripts/check-commits.sh "origin/${{ github.base_ref }}..HEAD"
 
   deny:
     name: Cargo Deny
