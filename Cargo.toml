@@ -15,10 +15,10 @@ exclude = [
     "testing/",
     ".github/"
 ]
-resolver = "2"
+# "3": al resolver, Cargo prefiere versiones cuyo rust-version no supere el MSRV.
+resolver = "3"
 
 [workspace.package]
-# Piso real: el crate duckdb fijado en crates/noctra-duckdb exige 1.88.
 rust-version = "1.88"
 
 [profile.release]
