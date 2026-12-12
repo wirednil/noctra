@@ -41,8 +41,9 @@ sqlite3 --version
 
 ```bash
 # Clonar repository
-git clone https://github.com/noctra/noctra.git
+git clone https://github.com/wirednil/noctra.git
 cd noctra
+./init.sh
 
 # Build del workspace completo
 cargo build --workspace

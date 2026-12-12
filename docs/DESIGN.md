@@ -31,7 +31,7 @@
 - Text-first: Everything is text (queries, forms, configs)
 - SQL-first: Direct SQL access without ORM overhead
 - Declarative forms: TOML-based form definitions
-- Terminal UI: Professional ncurses-based interface
+- Terminal UI: ratatui-based interface
 - Batch-capable: Script automation support
 
 ### 1.2 Key Features
@@ -42,7 +42,7 @@
 - **Terminal UI (NWM)** - Noctra Window Manager
 - **Multiple backends** (SQLite, PostgreSQL, MySQL)
 - **Batch mode** for automation
-- **Optional daemon** (noctrad) for remote access
+- **Optional daemon** (noctrad) for remote access — planned: `crates/srv` is commented out of the workspace
 
 ### 1.3 Target Users
 
@@ -352,7 +352,7 @@ pub struct CompiledAction {
 
 ### 3.4 Terminal UI (`noctra-tui`)
 
-**Purpose:** Professional ncurses-based interface (Noctra Window Manager).
+**Purpose:** ratatui-based interface (Noctra Window Manager).
 
 See [Section 6: Noctra Window Manager](#6-noctra-window-manager-nwm) for detailed specification.
 
@@ -734,7 +734,7 @@ WHERE department = :dept
 
 ### 6.1 Overview
 
-The Noctra Window Manager (NWM) is a professional terminal-based user interface built on ncurses, providing a consistent and productive environment for database interaction.
+The Noctra Window Manager (NWM) is a professional terminal-based user interface built on ratatui, providing a consistent and productive environment for database interaction.
 
 ### 6.2 Screen Layout
 
@@ -1423,10 +1423,11 @@ criterion_main!(benches);
 
 **From Source:**
 ```bash
-git clone https://github.com/noctra/noctra.git
+git clone https://github.com/wirednil/noctra.git
 cd noctra
+./init.sh
 cargo build --release
-cargo install --path crates/noctra-cli
+cargo install --path crates/cli
 ```
 
 **Pre-built Binaries:**

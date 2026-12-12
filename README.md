@@ -19,7 +19,7 @@ Noctra es un **entorno de consulta interactivo** moderno implementado en **Rust*
 - **Seguridad**: Memory safety, no segfaults como en C original
 - **Performance**: Compile-time optimizations y async/await nativo
 - **Portabilidad**: Single binary deployment sin dependencias externas
-- **Herencia visual**: Noctra Window Manager (NWM) basado en ncurses
+- **Herencia visual**: Noctra Window Manager (NWM) basado en ratatui
 
 ## 🏗️ Arquitectura
 
@@ -57,7 +57,7 @@ Interfaz TUI moderna inspirada en interfaces clásicas:
 ## 🚀 Inicio Rápido
 
 ### Prerrequisitos
-- Rust 1.70+
+- Rust 1.88+
 - Terminal compatible con ncurses
 - SQLite (para MVP)
 
@@ -65,7 +65,7 @@ Interfaz TUI moderna inspirada en interfaces clásicas:
 
 ```bash
 # Clonar repository
-git clone https://github.com/noctra/noctra.git
+git clone https://github.com/wirednil/noctra.git
 cd noctra
 
 # Build workspace
@@ -137,9 +137,9 @@ Dual licensed under either:
 
 ## 📞 Contacto
 
-- **GitHub**: https://github.com/noctra/noctra
-- **Issues**: https://github.com/noctra/noctra/issues
-- **Discussions**: https://github.com/noctra/noctra/discussions
+- **GitHub**: https://github.com/wirednil/noctra
+- **Issues**: https://github.com/wirednil/noctra/issues
+- **Discussions**: https://github.com/wirednil/noctra/discussions
 
 ---
 
