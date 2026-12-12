@@ -120,7 +120,7 @@ impl Backend for SqliteBackend {
             NoctraError::sql_execution(format!("Failed to prepare statement: {}", e))
         })?;
 
-        let columns: Vec<String> = stmt.column_names().into_iter().map(String::from).collect();
+        let columns: Vec<String> = stmt.column_names().map(String::from).collect();
 
         let mut result_set = ResultSet::new(
             columns
