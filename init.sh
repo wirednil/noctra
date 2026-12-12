@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Preflight: verifica que el entorno puede compilar, testear y lintear noctra.
+# Preflight: configura git blame y verifica que el entorno puede compilar,
+# testear y lintear noctra.
 # Reporta todo lo que falta y sale con 1 si falta algo.
 
 # Cargado con `source`, el `exit` cerraría la terminal y `set -u` quedaría en la sesión.
@@ -13,6 +14,13 @@ set -uo pipefail
 root="$(cd "$(dirname "$0")" && pwd)"
 version="$(tr -d '[:space:]' < "$root/crates/noctra-duckdb/duckdb-lib-version")"
 missing=0
+
+# Setup (idempotente): git blame saltea los commits de solo formato.
+if git -C "$root" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    git -C "$root" config --local blame.ignoreRevsFile .git-blame-ignore-revs
+    # Líneas que git no puede reasignar (en blanco, llaves que agregó rustfmt) salen con `*`.
+    git -C "$root" config --local blame.markUnblamableLines true
+fi
 
 fail() {
     echo "✗ $1" >&2
